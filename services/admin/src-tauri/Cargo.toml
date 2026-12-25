@@ -12,28 +12,28 @@ name = "admin_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.6.3", features = [] }
-url = "2.5.8"
+tauri-build = { version = "2.8.1", features = [] }
+url = "2.5.9"
 
 [dependencies]
-tauri = { version = "2.11.5", features = [] }
-reqwest = { version = "0.13.4", default-features = true }
+tauri = { version = "2.13.1", features = [] }
+reqwest = { version = "0.13.5", default-features = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-url = "2.5.8"
+url = "2.5.9"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Debug builds use the legacy keychain so unsigned local development works.
 # Release builds use the app-scoped Protected Data store below.
-apple-native-keyring-store = { version = "1.0.2", features = ["keychain", "protected"] }
-keyring-core = "1.0.0"
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain", "protected"] }
+keyring-core = "1.1.1"
 
 [target.'cfg(target_os = "ios")'.dependencies]
 # iOS has no legacy keychain module in this provider. `protected` selects the
 # Apple protected-data keychain accessibility implementation required on iOS.
-apple-native-keyring-store = { version = "1.0.2", features = ["protected"] }
-keyring-core = "1.0.0"
+apple-native-keyring-store = { version = "1.0.3", features = ["protected"] }
+keyring-core = "1.1.1"
 
 [target.'cfg(target_os = "android")'.dependencies]
-android-native-keyring-store = "1.0.0"
-keyring-core = "1.0.0"
+android-native-keyring-store = "2.0.0"
+keyring-core = "1.1.1"
