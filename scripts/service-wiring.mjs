@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import * as ts from 'typescript/unstable/ast'
-import { API as TypeScriptAPI } from 'typescript/unstable/sync'
+import * as ts from 'typescript/ast'
+import { API as TypeScriptAPI } from 'typescript/sync'
 import { orchestrateDomainSyncIdentities as orchestrateAdminDomainSyncIdentities } from '../services/admin/src/worker/domain-sync-orchestration.mjs'
 import { parseJsonc, productionDomainIdentity } from './check-production-config.mjs'
 import { parseGithubWorkflow } from './workflow-policy.mjs'
@@ -628,7 +628,7 @@ export async function validateAdminDomainOrchestrationFiles(root) {
   }
   const violations = []
   const typeScriptApi = new TypeScriptAPI({ cwd: root })
-  const snapshot = typeScriptApi.updateSnapshot({ openFiles: Object.values(paths) })
+  const snapshot = typeScriptApi.createSnapshot({ openFiles: Object.values(paths) })
   try {
     const sourceFile = (path) => {
       const project = snapshot.getDefaultProjectForFile(path) ?? snapshot.getProjects()[0]

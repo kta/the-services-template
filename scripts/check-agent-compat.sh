@@ -10,19 +10,31 @@ fail() {
   exit 1
 }
 
-[[ -f AGENTS.md && ! -L AGENTS.md ]] || fail "AGENTS.md must be the canonical regular file"
-[[ -L CLAUDE.md ]] || fail "CLAUDE.md must be a symbolic link"
-[[ "$(readlink CLAUDE.md)" == "AGENTS.md" ]] || fail "CLAUDE.md must point to AGENTS.md"
-[[ -r CLAUDE.md ]] || fail "CLAUDE.md link is broken"
-
-for service in admin example_service example_tauri_service notifier ops; do
-  agents="services/$service/AGENTS.md"
-  claude="services/$service/CLAUDE.md"
+check_agents_pair() {
+  local dir="$1"
+  local agents="${dir:+$dir/}AGENTS.md"
+  local claude="${dir:+$dir/}CLAUDE.md"
   [[ -f "$agents" && ! -L "$agents" ]] || fail "$agents must be the canonical regular file"
+  [[ -s "$agents" ]] || fail "$agents must not be empty"
   [[ -L "$claude" ]] || fail "$claude must be a symbolic link"
   [[ "$(readlink "$claude")" == "AGENTS.md" ]] || fail "$claude must point to AGENTS.md"
   [[ -r "$claude" ]] || fail "$claude link is broken"
+}
+
+check_agents_pair ""
+
+shopt -s nullglob
+service_dirs=(services/*/)
+shopt -u nullglob
+(( ${#service_dirs[@]} > 0 )) || fail "services/ must contain service directories"
+for service_dir in "${service_dirs[@]}"; do
+  check_agents_pair "${service_dir%/}"
 done
+
+if [[ -f .github/copilot-instructions.md ]]; then
+  grep -q 'AGENTS.md' .github/copilot-instructions.md ||
+    fail ".github/copilot-instructions.md must reference AGENTS.md"
+fi
 
 if [[ -e .agents/skills || -e .claude/skills || -L .claude/skills ]]; then
   [[ -d .agents/skills ]] || fail ".agents/skills must be the canonical skill directory"
@@ -48,12 +60,17 @@ if [[ -e .agents/skills || -e .claude/skills || -L .claude/skills ]]; then
     [[ -n "$name" ]] || fail "$skill_file is missing frontmatter name"
     [[ "$name" == "$skill_dir" ]] ||
       fail "$skill_file name '$name' does not match directory '$skill_dir'"
-    awk '
+    description="$(awk '
       NR == 1 && $0 == "---" { frontmatter = 1; next }
       frontmatter && $0 == "---" { exit }
-      frontmatter && /^description:[[:space:]]*/ { found = 1 }
-      END { exit(found ? 0 : 1) }
-    ' "$skill_file" || fail "$skill_file is missing frontmatter description"
+      frontmatter && /^description:[[:space:]]*/ {
+        sub(/^description:[[:space:]]*/, "")
+        gsub(/^["'"'"']|["'"'"']$/, "")
+        print
+        exit
+      }
+    ' "$skill_file")"
+    [[ -n "$description" ]] || fail "$skill_file is missing frontmatter description"
   done < <(find -L .agents/skills -mindepth 2 -maxdepth 2 -name SKILL.md -type f | sort)
   (( skill_count > 0 )) || fail ".agents/skills does not contain any SKILL.md"
 fi

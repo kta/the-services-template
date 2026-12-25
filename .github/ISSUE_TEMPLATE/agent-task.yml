@@ -14,14 +14,14 @@ body:
     id: service
     attributes:
       label: Service / area
-      description: e.g. example_service, admin, notifier, packages/ui, infra
+      description: e.g. admin, example_service, example_tauri_service, notifier, ops, packages/ui, infra
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: Given/When/Then bullets. These should become tests.
+      description: Given/When/Then bullets. Approved UC/AC items map 1:1 to Playwright `@e2e-covers` tests.
       placeholder: |
         - Given …, When …, Then …
     validations:
@@ -43,9 +43,9 @@ body:
     attributes:
       label: Definition of done
       options:
-        - label: Spec/acceptance written first; tests added (TDD)
+        - label: Spec/acceptance written first; failing tests added first (SDD + TDD)
           required: true
-        - label: "`pnpm check` (lint + typecheck + test) green"
+        - label: "`pnpm check` (lint + deps:check + infra:check + typecheck + test) green"
           required: true
-        - label: Tenant scoping kept; no `any`; Conventional Commit
+        - label: Tenant scoping preserved; no `any`; no hardcoded versions in docs; Conventional Commit
           required: true

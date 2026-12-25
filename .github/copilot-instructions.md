@@ -1,11 +1,13 @@
-# Copilot instructions
+# Copilot Instructions
 
-This repo's agent guidance lives in [`AGENTS.md`](../AGENTS.md) — read it first.
+Canonical agent instructions live in [`AGENTS.md`](../AGENTS.md) — read it first, along with `services/<name>/AGENTS.md` when working inside a service.
 
-Essentials:
-- Cloudflare-only TS monorepo: each service is ONE Worker serving its React SPA + Hono API (same origin, no CORS) with its own D1. `services/example_service` is the copy-me template.
-- **Definition of done: `pnpm check`** (lint + typecheck + test) must pass.
-- Zod (`packages/contracts`) is the single source of truth — no hand-written API types, no `any`. API via Hono RPC (chained routes → `AppType`).
-- Design goes through tokens only (`packages/ui/src/theme.css`): no Tailwind default palette, no arbitrary values. Before UI work, read `docs/frontend/DESIGN_RULE.md`.
-- Every DB query is tenant-scoped by `organization_id`. One service = one D1; no cross-D1 joins (reconcile in app code).
-- Conventional Commits. Tests-first (TDD). Behavior-changing work needs a spec (`docs/spec-workflow/SPEC_WORKFLOW.md`).
+## Core Invariants
+
+- **Architecture**: Cloudflare free-tier TypeScript monorepo. Each SPA service is **one Worker** serving React SPA + Hono API on the same origin (no CORS) with its own D1 database. Service metadata is governed by [`service-catalog.json`](../service-catalog.json).
+- **Service templates**: Use `.agents/skills/new-service/SKILL.md` and ask the user to choose **Web only** (`services/example_service`, recommended) or **Web + Tauri** (`services/example_tauri_service`) before copying.
+- **Definition of done**: `pnpm check` (`lint` + `deps:check` + `infra:check` + `typecheck` + `test` with coverage & E2E traceability) must be green.
+- **Single source of types**: Zod schemas in `packages/contracts` + chained Hono RPC (`AppType`). Never hand-write API DTOs or use `any`.
+- **Design tokens only**: Use semantic tokens from `packages/ui/src/theme.css`. Never use Tailwind default color palettes or arbitrary values (`p-[13px]`, `text-[#hex]`). Follow `docs/frontend/DESIGN_RULE.md` for UI changes.
+- **Tenant & domain isolation**: Scope every domain query by `organization_id` from the verified JWT `org` claim. Never join across D1 databases; sync via service bindings with caller-specific `x-internal-key` / `x-internal-caller`.
+- **Workflow & security**: SDD (`docs/spec-workflow/SPEC_WORKFLOW.md`) for behavior changes, TDD (Red → Green → Refactor) for backend and frontend, Conventional Commits, and zero secrets in code/vars (production deploys and secrets run exclusively via protected `main` GitHub Actions workflows). Never hardcode tool versions in README or docs.

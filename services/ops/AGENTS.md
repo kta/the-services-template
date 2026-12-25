@@ -1,64 +1,56 @@
-# ops エージェント指示
+# ops — サービス固有エージェント指示
 
-このファイルはルート `AGENTS.md` を継承し、ops固有のバックアップ・監視・Workflows境界を追加する。
+ルート [`AGENTS.md`](../../AGENTS.md) を継承し、`@app/ops` 固有のバックアップ・監視・署名検証・権限分離境界を定義する。
 
-## 役割と非目標
+## 役割とスコープ
 
-opsは画面を持たないCron + Cloudflare Workflows Workerであり、D1 export、R2世代保存、backup鮮度/容量、service health、organization sync driftの監視を担当する。domain dataの源泉ではなく、application requestを処理しない。BACKUPS R2、BACKUP_WF、ADMIN、NOTIFIER bindingを所有する。
+`ops` は UI や D1 を持たない **Cron + Cloudflare Workflows 運用基盤 Worker**（R2 `BACKUPS` + Workflow `BACKUP_WF` + `ADMIN` / `NOTIFIER` service bindings）である。
+- 各サービスの D1 を個別に REST export して非公開 R2 バケットへ世代保存し、RSA 署名付き `latest.json` マニフェストを更新する。
+- バックアップ鮮度・D1 容量・各サービス死活・組織同期ドリフトを定期監視し、異常時は `notifier` 経由でアラート送信する。
 
-## 構成と入口
+## 主要ファイルと責務
 
-| 場所 | 責務 |
+| パス | 責務 |
 |---|---|
-| `src/index.ts` | Worker fetch/scheduled、BackupWorkflow、health/capacity/reconcile orchestration |
-| `src/d1-export.ts` | Cloudflare API経由のD1 export取得 |
-| `src/lib/backup.ts` | slot key、freshness、retention/prune plan、容量判定の純ロジック |
-| `test/backup.time.test.ts` | JST slot・日/月/年・leap year・鮮度境界 |
-| `test/backup.test.ts` | retention/prune/capacity pure logic |
-| `test/d1-export.test.ts` | export HTTP orchestration |
-| `test/ops.integration.test.ts` | R2、Workflow、bindings、notification failure |
-| `wrangler.jsonc` | R2、Workflow、service bindings、UTC Cron、公開vars |
+| `src/index.ts` | Worker `fetch` / `scheduled`、`BackupWorkflow`、死活/容量/同期ドリフト監視オーケストレーション |
+| `src/d1-export.ts` | Cloudflare REST API 経由の D1 export ポーリング・取得 |
+| `src/r2-policy.ts` | バックアップ R2 バケットの非公開ポリシー検証 |
+| `src/lib/backup.ts` | JST スロット計算、鮮度判定、世代保持（retention/prune）、容量閾値の純粋ロジック |
+| `src/lib/` (manifest signature) | `latest.json` の RSA 署名生成・検証 |
+| `test/` | 純粋ロジック、JST 時刻境界、D1 export、署名、R2 ポリシー、Workflow 結合テスト |
+| `wrangler.jsonc` | R2、Workflow、service bindings、UTC Cron、公開設定値（`BACKUP_SIGNING_PUBLIC_KEY` 等） |
 
-## 非交渉ルール
+## 非交渉の境界
 
-- backupは各D1を独立exportし、cross-D1 query/JOINをしない。
-- R2 object key、slot key、retention planは決定的にする。同じslotの再実行で無制限に世代を増やさない。
-- CronはUTCで記述し、JST上の意図をコメントとtime testに残す。
-- 日跨ぎ、月/年跨ぎ、leap year、am/pm slot、freshness thresholdのちょうど・±1を固定 `now: Date` でテストする。`Date.now()` 依存を入れない。
-- Workflows retry可能errorと `NonRetryableError` を区別する。永続失敗を無限retryしない。
-- pruneは新しい正常backupを確認する前に回さない。容量警告のために復旧可能世代を過剰削除しない。同一 deterministic slot に不正なオブジェクトがあれば自動削除・上書きせず `backup_generation_conflict` を通知し、operator が調査して明示的に隔離する。
-- `D1_EXPORT_API_TOKEN` と `OPS_TO_NOTIFIER_KEY` は secret。前者は対象 D1 の REST export / 容量確認だけに使い、R2 の読み書き権限を持たせない。`BACKUP_SIGNING_PRIVATE_KEY` は `latest.json` 署名専用で、JWT/internal key と再利用しない。R2 世代からの復元は別の operator token（R2 Object Read/List/Write/Delete と明示的な D1 操作用の最小 scope）で行い、deploy token とも共有しない。通知は `x-internal-caller=ops` と `OPS_TO_NOTIFIER_KEY` を使う。`OPS_ALERT_EMAIL` は production で必須の検証済み宛先であり、未設定時に placeholder 宛へ送信して成功扱いにしない。`CF_ACCOUNT_ID` と DB ID は公開設定だが placeholder と本番値の区別を保つ。
-- ADMIN/NOTIFIERはservice bindingで呼び、公開internet URLやcross-domain DB accessへ置換しない。
-- notification failureはbackup/monitoring結果と区別して記録し、alert送信失敗で本来のfailureを隠さない。
-- Workflows、R2、Cronの追加・置換はarchitecture変更として承認を得る。
+- **決定論的バックアップと安全な世代管理**:
+  - 各 D1 は独立して export し、cross-D1 アクセスは行わない。
+  - R2 オブジェクトキー・JST スロットキー・prune 計画は決定論的に保ち、新規バックアップの正常完了を確認するまで古い世代を削除しない。同一スロットに不整合オブジェクトが存在する場合は上書き・削除せず `backup_generation_conflict` を通知して隔離を促す。
+  - Workflow では一時障害（リトライ対象）と恒久障害（`NonRetryableError`）を明確に分離し、無限リトライを防ぐ。
+- **最小権限トークンと署名鍵の分離**:
+  - `D1_EXPORT_API_TOKEN`（D1 export 読取専用）、`R2_POLICY_CHECK_API_TOKEN`、リストア用 operator token、CI deploy token は用途ごとに分離し流用しない。
+  - `BACKUP_SIGNING_PRIVATE_KEY` は `latest.json` 署名専用 secret とし、JWT 署名鍵や内部 API 鍵と絶対に共用しない。`latest.json` の account / bucket メタデータがレビュー済み設定と不一致なら鮮度検査を fail close する。
+- **内部通信とアラート信頼性**:
+  - `ADMIN` / `NOTIFIER` は service binding で呼び、通知には `x-internal-caller=ops` + `OPS_TO_NOTIFIER_KEY` を使う。本番の `OPS_ALERT_EMAIL` 未設定や placeholder 宛送信を成功扱いしない。
+  - アラート通知自体の失敗は監視・バックアップ本体の成否と分離してログ・戻り値に記録し、本来の障害を隠蔽しない。
 
 ## コマンド
 
 ```sh
-pnpm --filter @app/ops dev
-pnpm --filter @app/ops build
-pnpm --filter @app/ops typecheck
-pnpm --filter @app/ops test
-pnpm --filter @app/ops cf-typegen
+pnpm --filter @app/ops dev         # ローカル起動
+pnpm --filter @app/ops test        # Worker 単体・結合テスト (4指標すべて 80% 以上)
+pnpm --filter @app/ops typecheck   # wrangler types + tsc
+pnpm --filter @app/ops build       # dry-run バンドル検証
+pnpm --filter @app/ops cf-typegen  # Worker 型再生成
 ```
 
-opsはSPA、D1 migration、Playwright e2eを持たない。backup/restoreの本番操作をunit test代わりに実行しない。
+（※SPA・D1 マイグレーション・Playwright E2E は持たない。本番の backup / restore をテスト代わりに実行しない。）
 
-## 必須テスト
+## 変更別の必須テスト
 
-- pure backup logic: retention数、sort、duplicate slot、capacity threshold、prune planを表駆動で検証する。
-- time: JST am/pm、UTC変換、日/月/年、leap year、freshness境界を独立した `*.time.test.ts` で検証する。
-- D1 export: token/header、polling、success、API error、timeout相当をmock fetchで検証する。
-- integration: Workflow step、R2 put/list/delete、ADMIN/NOTIFIER partial failure、idempotency key、scheduled handlerを検証する。
-- fallback: alert失敗を握りつぶす経路では元のstatus、log、戻り値、再検知可能性までassertする。
-- binding/Cron変更: `wrangler types` を再生成し、UTCの意図とdeploy/infra文書を更新する。R2
-  public-domain 設定は `scripts/check-r2-private.mjs` で確認し、`latest.json` の署名 pair
-  は production config と restore runbook に反映する。deploy/bootstrap は account・bucket・
-  D1 UUID/name の Cloudflare API identity check を通し、`latest.json` の account/bucket
-  metadata が runtime の reviewed identity と一致しない場合は freshness を fail close する。
+- **世代・容量ロジック**: `test/backup.test.ts` で保持世代数・ソート・重複スロット・容量閾値・prune 計画を表駆動で検証。
+- **時刻・Cron 境界**: `test/backup.time.test.ts` で固定 `now: Date` を注入し、UTC↔JST 変換・am/pm スロット・日/月/年跨ぎ・うるう年・鮮度閾値（ちょうど / ±1）を検証（`Date.now()` 禁止）。
+- **外部連携・署名・結合**: `test/d1-export.test.ts`、`test/manifest-signature.test.ts`、`test/r2-policy.test.ts`、`test/ops.integration.test.ts` で異常系と通知失敗フォールバックまで assert。
 
-## 文書と完了
+## 完了条件と同期対象ドキュメント
 
-backup対象、retention、R2 key、freshness/capacity閾値、Cron、binding、restore手順が変われば `docs/howto/restore.md`、free-tier limits、infra/deploy、CODEMAPを同時更新する。package commandが変わればこのファイルも更新する。
-
-完了前にops test/typecheck/build、生成型、ルート `pnpm check` をgreenにする。本番backup、restore、deploy、Cloudflare APIへの実送信は必ず直前承認を得る。production secret は protected production workflow の allowlist 経由で登録し、`scripts/put-production-secret.mjs` は validation-only とする。
+`ops` の `test`・`typecheck`・`build` とルートの **`pnpm check`** をすべて緑にする。保持世代・R2 キー構造・署名検証・Cron・リストア手順を変更した場合は `docs/howto/restore.md`、`docs/howto/free-tier-limits.md`、`docs/howto/deploy.md`、`CODEMAP.md` を同時更新する。

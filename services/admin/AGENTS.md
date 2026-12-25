@@ -1,89 +1,73 @@
-# admin エージェント指示
+# admin — サービス固有エージェント指示
 
-このファイルはルート `AGENTS.md` を継承し、adminサービス固有の安全境界を追加する。認証・organization・service bindingに触れる変更は高リスクであり、ルートのSDD/TDDと人間承認を省略しない。
+ルート [`AGENTS.md`](../../AGENTS.md) を継承し、`@app/admin` 固有の認証・組織管理・同期境界を定義する。認証・organization・service binding に関わる変更は高リスクのため、必ず SDD / TDD と人間の事前承認を経て進める。
 
-## 役割
+## 役割とスコープ
 
-adminは運営コンソールであり、次の唯一の源泉である。
+`admin` は運営管理コンソール（React SPA + Hono API + Tauri shell + 専用 D1）であり、以下の**唯一の源泉（Source of Truth）**である。
+- **組織管理**: organization・plan・有効/無効状態
+- **アイデンティティ**: user・role・invitation
+- **認証基盤**: login・RS256 access JWT 署名・HttpOnly refresh token rotation/revocation・D1 原子的 login lockout
+- **組織同期**: 各 deployable domain への service binding upsert と hourly reconciliation Cron
 
-- organization、plan、disabled状態
-- user、role、invitation
-- login、access token、refresh token rotation/revocation、rate limit
-- domain serviceへのorganization同期とhourly reconciliation
+本番環境では `service-catalog.json` の `deployable: true` な domain binding/key tuple と `NOTIFIER` のみを持ち、deployable domain が 0 件のときは `ADMIN_DOMAIN_IDENTITIES=[]` で reconcile をスキップする（`EXAMPLE_SERVICE` binding/key はローカル dev/test 専用）。他サービスの D1 を直接参照しない。
 
-React SPAとHono APIを1 Workerで配信し、admin専用D1を所有する。login lockout は D1 の原子的カウンタで管理する。本番では catalog の deployable domain binding/key tuple と `NOTIFIER` だけを持ち、domain 0 件なら `ADMIN_DOMAIN_IDENTITIES=[]` として reconcile を skip する。`EXAMPLE_SERVICE` scaffold binding/key は Vite・Miniflare のローカル dev/test config だけが追加する。他domain DBを直接読まない。
+## 主要ファイルと責務
 
-## 構成と入口
-
-| 場所 | 責務 |
+| パス | 責務 |
 |---|---|
-| `src/worker/index.ts` | Hono routes、cookie境界、認可、organization/invitation API、Cron |
-| `src/worker/auth/service.ts` | login、refresh rotation、invite acceptance、revoke |
-| `src/worker/db/schema.ts` | auth/organization D1 schema |
-| `src/worker/sync.ts` | domain serviceへのtyped upsert/list |
-| `src/worker/reconcile.ts` | drift検知とbounded resync |
-| `src/web/auth/` | access tokenのmemory保持、refresh cookie経由session |
-| `src/web/routes/` | Login、Invite、Orgs |
-| `test/` | auth時間境界、権限表、integration、reconciliation |
-| `e2e/` | loginと運営操作のsmoke |
-| `seed.mjs` | local/remote明示指定のseed |
+| `src/worker/index.ts` | Hono RPC ルート、Cookie 境界、認可、組織/招待 API、Cron ハンドラ |
+| `src/worker/auth/service.ts` | login、refresh rotation、招待受諾、session revoke |
+| `src/worker/db/schema.ts` | 認証・組織・監査イベントの Drizzle D1 スキーマ |
+| `src/worker/sync.ts` | 各 domain service への型付き upsert / list 呼び出し |
+| `src/worker/reconcile.ts` | ドリフト検知と上限付き再同期オーケストレーション |
+| `src/web/auth/` | access token のメモリ保持と refresh Cookie セッション管理 |
+| `src/web/routes/` | Login / Invite / Orgs 画面 |
+| `src-tauri/` / `tauri-boundary.json` | Tauri ネイティブシェル、固定 API origin、ストレージ境界マニフェスト |
+| `test/` / `e2e/` | 時刻境界・権限表・結合・同期照合テストと Playwright E2E |
+| `seed.mjs` | ローカル専用初期データ投入 |
 
-## 認証・認可の非交渉ルール
+## 非交渉の境界
 
-- 認証contractの変更は `packages/contracts` と `packages/shared` を含む設計承認が必要。独自token/cookie形式を足さない。
-- access tokenはresponse bodyからmemoryに保持し、refresh tokenはHttpOnly cookieに置く。localStorageへcredentialを保存しない。
-- passwordはclient-side stretch後の値を受け、server側pepperを組み合わせる。平文passwordやpepperをDB・log・responseへ出さない。
-- `JWT_PRIVATE_KEY`（adminだけが保持）、`JWT_PUBLIC_KEY`、`AUTH_PEPPER`、caller-specific な service-binding key は secret。wrangler vars や repository へ書かない。本番の各 deployable domain には `JWT_PUBLIC_KEY`、固有の `ADMIN_TO_<DOMAIN>_KEY`、live-session introspection 用の `DOMAIN_TO_ADMIN_KEY` だけを渡す。`DOMAIN_TO_ADMIN_KEY` は admin と domain の両端に置くが、JWT_PRIVATE_KEY や admin → domain 鍵とは別値にする。`ADMIN_TO_EXAMPLE_SERVICE_KEY` は scaffold の dev/test 専用で本番 admin には置かない。`AUTH_DEV_PRIVATE_KEY` は local-only dev grant の補助鍵で、本番には置かない。
-- 401は未認証・期限切れ、403は認証済み権限不足として区別する。
-- roleだけでなく運営organizationかtenant organizationかを検証する。未知routeはdefault-deny。
-- token期限、refresh rotation grace、invite期限、lockout windowは時刻注入し、ちょうど・±1秒をテストする。
-- auth eventはsecurity audit trail。失敗経路でも必要なeventを落とさない。
-
-## Organizationとbinding境界
-
-- admin D1がorganizationのsource of truth。他serviceのD1へcross-D1 query/JOINしない。
-- syncはHono RPCの `AppType` とservice bindingを使い、`x-internal-key` を付ける。catalog directory → Worker service/binding/secret の strict convention と `ADMIN_DOMAIN_IDENTITIES` を維持し、production config・required secret・generated `Env`・runtime adapter の tuple を片方向だけ更新しない。notifier 呼び出しは `x-internal-caller=admin` と `ADMIN_TO_NOTIFIER_KEY` を使い、domain/ops 用鍵を再利用しない。
-- create/updateの成功条件とdomain同期失敗時の応答・再検知を既存specに合わせる。best-effort失敗はlog、戻り値、再試行上限をテストする。domain側は受信時刻の2時間 lease が切れると fail closed するため、hourly reconcile の失敗を無音で放置しない。
-- reconciliationは1runの上限、drift、partial failureを維持し、無制限fan-outを入れない。
-- invitation通知が失敗した場合のlink fallbackを消さない。送信成功を偽装しない。
+- **認証契約とクレデンシャル保護**:
+  - 認証スキーマ変更は `packages/contracts` / `packages/shared` を含め人間承認が必須。独自トークンや Cookie 形式を追加しない。
+  - Access token はメモリ保持のみ、refresh token は HttpOnly Cookie のみ（`localStorage` 等への認証情報保存は禁止）。
+  - パスワードはクライアント側ストレッチ後の値にサーバ側 `AUTH_PEPPER` を組み合わせる。平文パスワードや pepper を DB・ログ・レスポンスに出さない。
+  - 401（未認証・期限切れ）と 403（認証済み権限不足）を厳密に区別し、role だけでなく運営 org / テナント org の種別も検証する（未知ルートは default-deny）。
+  - 認証・失敗イベントはセキュリティ監査証跡として欠落させない。
+- **鍵と Secret の分離**:
+  - `JWT_PRIVATE_KEY` と `AUTH_PEPPER` は `admin` 専用 secret（他 Worker や Tauri shell へ絶対に渡さない）。
+  - 各 deployable domain と共有するのは公開鍵 `JWT_PUBLIC_KEY`、方向別の `ADMIN_TO_<DOMAIN>_KEY`、および live-session 照合用の `DOMAIN_TO_ADMIN_KEY` のみ（鍵の使い回し禁止）。`AUTH_DEV_PRIVATE_KEY` / `AUTH_DEV_GRANT` はローカル専用。
+- **組織同期と通知フォールバック**:
+  - 組織同期は Hono RPC + service binding + `x-internal-key` で行い、`service-catalog.json`・`ADMIN_DOMAIN_IDENTITIES`・生成 `Env` を常に一致させる。
+  - Domain 側の同期 lease は 2 時間で fail close するため、reconcile の失敗や上限（無制限 fan-out 禁止）を無音で握りつぶさない。
+  - `notifier` 呼び出しは `x-internal-caller=admin` + `ADMIN_TO_NOTIFIER_KEY` を使う。招待メール送信失敗時の招待リンク UI フォールバックを削除・偽装しない。
 
 ## コマンド
 
 ```sh
-pnpm --filter @app/admin dev
-pnpm --filter @app/admin build
-pnpm --filter @app/admin typecheck
-pnpm --filter @app/admin test       # Worker/integration coverage (各4指標 80%以上)
-pnpm --filter @app/admin test:web   # React/jsdom coverage (各4指標 60%以上)
-pnpm --filter @app/admin test:all   # 上記を順に両方実行
-pnpm --filter @app/admin exec vitest run --config vitest.web.config.ts -t "<test name>"
-pnpm --filter @app/admin e2e
-pnpm --filter @app/admin cf-typegen
-pnpm --filter @app/admin db:generate
-pnpm --filter @app/admin db:migrate:local
-pnpm --filter @app/admin db:seed:local
+make dev/admin                                # 単体起動 (:5174, strictPort)
+make dev/all                                  # domain binding 連携込みで起動
+make dev/admin/tauri                          # Tauri desktop 起動（Web dev server と同時起動不可）
+pnpm --filter @app/admin test                 # Worker / integration (4指標すべて 80% 以上)
+pnpm --filter @app/admin test:web             # React / jsdom (4指標すべて 60% 以上)
+pnpm --filter @app/admin test:all             # Worker + Web 両方実行
+pnpm --filter @app/admin e2e                  # Playwright E2E
+pnpm --filter @app/admin typecheck            # wrangler types + tsc
+pnpm --filter @app/admin db:generate          # Drizzle migration 生成
+pnpm --filter @app/admin db:migrate:local     # ローカル D1 適用
+pnpm --filter @app/admin db:seed:local        # ローカル seed
+node scripts/check-native-release.mjs admin   # Tauri unsigned release 境界検査
 ```
 
-通常は `make dev/admin`。domain bindingも動かす場合は `make dev/all`。
-admin の Tauri 開発は `pnpm --filter @app/admin tauri dev`、または
-`make dev/admin/tauri`（target を追加した fork で利用）を使う。通常 Vite は
-5174 を `strictPort` で固定し、実機 HMR は `TAURI_DEV_HOST` と必要な
-port forwarding を使う。Tauri shell に Worker secret や `JWT_PRIVATE_KEY` を
-持ち込まない。browser storage 例外と placeholder release origin は service-local
-`tauri-boundary.json` の exact path/key/reason だけを正とし、manual native workflow の
-`node scripts/check-native-release.mjs admin` で credential/signing 無しの release build script を検証する。
+## 変更別の必須テスト
 
-## 必須テスト
+- **ルート追加・変更**: `test/permissions.test.ts` の権限マトリクス（role × org 種別 × 未認証/期限切れ/別鍵 × 未知パス）に行を追加。
+- **認証・期限ロジック**: `test/auth.time.test.ts` で固定時刻注入により期限・grace・lockout・招待有効期限の境界値（ちょうど / ±1 秒）を検証。
+- **組織・招待フロー**: `test/admin.integration.test.ts` で D1 状態・Cookie・監査イベント・通知フォールバック・テナント境界を検証。
+- **同期・照合**: `test/reconcile.test.ts` でドリフト検知・1 回の処理上限・部分失敗・通知失敗を検証。
+- **UI 変更**: 対応する `src/web/**/*.test.tsx` を先に Red にしてから実装し、`test:web` と `e2e` を通す。
 
-- route変更: `permissions.test.ts` のadmin/staff、運営/tenant org、unauthenticated、expired、wrong-secret、unknown path表を更新する。
-- auth変更: `auth.time.test.ts` で期限・grace・lockout・invite境界を固定時刻で検証する。
-- organization/invitation flow: `admin.integration.test.ts` でD1、cookie、event、通知fallback、tenant境界を検証する。
-- sync/reconcile: `reconcile.test.ts` でdrift、上限、partial failure、notification failureを検証する。
-- UI変更: `App.test.tsx`（route）、`auth/{session,useSession}.test.tsx`（session）、`routes/{Login,Invite,Orgs}.test.tsx`（form/error/busy）、`components/{AppShell,Toaster,ui}.test.tsx`（accessibility/action）を対象に応じて先に失敗させ、`test:web` と e2e を実行する。新しい production behavior は frontend も例外なく test-first。
-- schema変更: migrationを生成し、setupがlocal D1へ全migrationを適用できることを確認する。
+## 完了条件と同期対象ドキュメント
 
-## 文書と完了
-
-認証フロー、cookie、secret、binding、deploy順、organization ownershipが変わればCODEMAPと該当するauth/deploy/infra文書を同時更新する。コマンドや責務が変わればこのファイルも更新する。
-
-完了前に対象test、admin typecheck、必要なe2e、ルート `pnpm check` を通す。Approved UC/AC を追加・変更したら `@e2e-covers` mapping と `pnpm run test:traceability` を同じ変更で更新する。認証・通知・binding・architecture変更は承認済みspecとの一致をセルフレビューする。
+対象テスト、`typecheck`、必要な `e2e`、`pnpm run test:traceability`、およびルートの **`pnpm check`** をすべて緑にする。認証フロー・鍵境界・同期仕様を変更した場合は [`CODEMAP.md`](../../CODEMAP.md) と `docs/howto/deploy.md` を同時更新する。

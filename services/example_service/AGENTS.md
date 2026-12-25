@@ -1,87 +1,56 @@
-# example_service エージェント指示
+# example_service — サービス固有エージェント指示
 
-このファイルはルート `AGENTS.md` を継承し、このディレクトリで追加適用するサービス固有規約を定める。衝突時はルート規約を優先する。
+ルート [`AGENTS.md`](../../AGENTS.md) を継承し、`@app/example_service`（Web-only ドメインサービス雛形）固有の境界を定義する。
 
-## 役割
+## 役割とスコープ
 
-`example_service` は新しい業務ドメインサービスのコピー元であり、itemを題材に次の標準形を実証する。
+`example_service` は **Web-only 業務ドメインサービスのコピー元雛形**（React SPA + Hono API + 専用 D1）であり、`item` ドメインを題材に標準パターンを実装している。
+- 1 Worker で SPA と Hono API を同一オリジン配信（same-origin fetch + dev login fallback 用の限定 `sessionStorage`）。
+- Tauri ネイティブシェルが不要な新サービスは `.agents/skills/new-service/SKILL.md` からこのディレクトリをコピーする（ネイティブ対応が必要な場合は `services/example_tauri_service` を使う）。
+- この雛形自体は本番 deploy 対象外。コピー先サービスを本番 deploy 可能（`deployable: true`）にする前に、domain audience と `sid` 失効照合を実装した `src/worker/production-auth.ts` と `test/production-auth.test.ts` を追加する（未実装時は `require-production-domain-auth.mjs` が fail close する）。
 
-- 1つのCloudflare WorkerがReact SPAとHono APIを同一オリジンで配信する。
-- サービス専用D1がitemと同期済みorganizationを所有する。
-- adminからorganizationをservice bindingで受信し、`ADMIN_TO_EXAMPLE_SERVICE_KEY` で認証する。notifierは `x-internal-caller=domain` + `DOMAIN_TO_NOTIFIER_KEY` でservice binding同期呼び出しする。
-- Zod契約、Hono RPC、Drizzle、tenant scope、共有UI tokenの正しい組み合わせを示す。
-- Web専用雛形として、same-origin fetchとsessionStorageを使う。native対応サービスは`example_tauri_service`をコピーする。
+## 主要ファイルと責務
 
-本番へこのサービス自体をdeployしない。新サービス作成時はリポジトリの `new-service` skillでコピーし、名前、binding、DB、契約、entity、テストを置換する。コピー先を本番へ出す前に、IdP/admin gateway と domain audience、`sid` revoke 照合を実装した `src/worker/production-auth.ts` と `test/production-auth.test.ts` を追加する。未実装の domain は `require-production-domain-auth.mjs` が fail close する。
-
-## 構成と入口
-
-| 場所 | 責務 |
+| パス | 責務 |
 |---|---|
-| `src/worker/index.ts` | Hono route chain、認証、item API、organization同期、health |
-| `src/worker/db/schema.ts` | item domainのDrizzle schema |
-| `src/web/main.tsx` / `App.tsx` | SPA entryと代表画面 |
-| `src/web/client.ts` | `hc<AppType>` typed client |
-| `src/web/platform/transport.ts` / `auth/session.ts` | same-origin Web fetchとsessionStorageのexample dev session |
-| `migrations/` | D1 migration履歴 |
-| `test/` | Workers integration、契約、権限、tenant isolation |
-| `e2e/` | 実workerd + SPA smoke |
-| `wrangler.jsonc` | D1、NOTIFIER binding、assets、dev vars以外の公開設定 |
+| `src/worker/index.ts` | Hono RPC ルートチェーン、認証・live session 照合、item API、組織同期受信、health |
+| `src/worker/db/schema.ts` | item と同期済み organization の Drizzle D1 スキーマ |
+| `src/web/main.tsx` / `App.tsx` | SPA エントリと代表画面 |
+| `src/web/client.ts` | `hc<AppType>` 型付き RPC クライアント |
+| `src/web/platform/transport.ts` / `auth/session.ts` | 同一オリジン fetch と限定 `sessionStorage` セッション |
+| `migrations/` / `wrangler.jsonc` | D1 マイグレーション履歴と Worker バインディング定義 |
+| `test/` / `e2e/` | 契約・権限・テナント分離・結合テストと Playwright E2E |
 
 ## 非交渉の境界
 
-- 全item queryはJWTの `org` を使って `organization_id` でscopeする。body、query、path由来のorganization IDを認可根拠にしない。
-- 他tenantのitemは読めない、更新できない、存在も推測しにくい応答にする。変更時は複数tenant integration testを維持する。
-- API契約は `packages/contracts/src/example_service.ts` のZodを単一ソースとする。routeはchainを切らず `AppType` を保つ。
-- DB schema変更は `docs/database/DATABASE_RULE.md` に従い、Drizzle生成migrationを作る。FKは宣言しない。
-- organizationはadminが源泉。このD1の行は同期コピーであり、このサービスから運営情報を独自変更しない。`synced_at` は受信 lease で、2時間を超えた行や不完全な旧行は `not_synced` (503) として fail closed にする。admin の reconcile は hourly で動かす。production API は `tenantAuth` の後に `requireLiveDomainSession` を置き、admin の refresh session / user / org を毎リクエスト照合する。org lease はこの live 認証の代替ではない。
-- 通知は `@app/shared` のinternal helperからNOTIFIER bindingへ `x-internal-caller=domain` + `DOMAIN_TO_NOTIFIER_KEY` で同期送信する。通知失敗でdomain writeを巻き戻すかbest-effortにするかは既存仕様を確認し、握りつぶす経路はログと戻り値をテストする。
-- CORSや別API originを追加しない。SPA/APIは同一Worker・同一originを維持する。
-- sessionStorageは許可されたdev login fallbackだけで使い、access tokenとorganization ID以外を永続化しない。
-- access JWT は RS256。admin が JWT_PRIVATE_KEY で署名し、この domain Worker は JWT_PUBLIC_KEY だけで検証する。AUTH_DEV_PRIVATE_KEY と AUTH_DEV_GRANT はローカル専用で、本番へ持ち込まない。
-- 色、font、radiusは `@app/ui` とtheme token経由だけを使う。
+- **テナント分離**: 全クエリは検証済み JWT の `org` クレームから得た `organization_id` でスコープする。body / query / path の組織 ID を認可に使わず、他テナントの存在も推測させない応答にする。
+- **契約と RPC**: API 契約は `packages/contracts/src/example_service.ts` の Zod が単一ソース。Hono のメソッドチェーンを維持して `AppType` を公開し、CORS や別 API origin は追加しない。
+- **組織同期 lease と live 認証**: `organizations` テーブルは `admin` からの同期コピーであり、独自更新しない。`synced_at` から 2 時間超過または不完全な行は `not_synced` (503) で fail close する。本番保護 API は `tenantAuth` → `requireLiveDomainSession` → `requireActiveOrg` で `admin` の有効セッションを毎リクエスト照合する。
+- **鍵と内部通知**: JWT 検証は `JWT_PUBLIC_KEY` のみ（`JWT_PRIVATE_KEY` は保持しない。`AUTH_DEV_PRIVATE_KEY` / `AUTH_DEV_GRANT` はローカル専用）。`admin` からの同期は `ADMIN_TO_EXAMPLE_SERVICE_KEY`、`notifier` への通知は `@app/shared` 経由で `x-internal-caller=domain` + `DOMAIN_TO_NOTIFIER_KEY` を使う。
+- **Web-only 純粋性**: `src-tauri`、`@tauri-apps/*` 依存、`tauri` 関連 script を一切持ち込まない。UI スタイルは `@app/ui` のセマンティックトークンのみを使う。
 
 ## コマンド
 
 ```sh
-pnpm --filter @app/example_service dev
-pnpm --filter @app/example_service build
-pnpm --filter @app/example_service typecheck
-pnpm --filter @app/example_service test       # Worker/integration coverage (各4指標 80%以上)
-pnpm --filter @app/example_service test:web   # React/jsdom coverage (各4指標 60%以上)
-pnpm --filter @app/example_service test:all   # 上記を順に両方実行
-pnpm --filter @app/example_service exec vitest run --config vitest.web.config.ts -t "<test name>"
-pnpm --filter @app/example_service e2e
-pnpm --filter @app/example_service cf-typegen
-pnpm --filter @app/example_service db:generate
-pnpm --filter @app/example_service db:migrate:local
+make dev/example_service                           # 単体起動 (:5173, strictPort)
+make dev/all                                       # admin との binding 連携込みで起動
+pnpm --filter @app/example_service test            # Worker / integration (4指標すべて 80% 以上)
+pnpm --filter @app/example_service test:web        # React / jsdom (4指標すべて 60% 以上)
+pnpm --filter @app/example_service test:all        # Worker + Web 両方実行
+pnpm --filter @app/example_service e2e             # Playwright E2E
+pnpm --filter @app/example_service typecheck       # wrangler types + tsc
+pnpm --filter @app/example_service db:generate     # Drizzle migration 生成
+pnpm --filter @app/example_service db:migrate:local # ローカル D1 適用
 ```
 
-通常のローカル起動はルートで `make dev/example_service`。adminとのbinding連携も確認する場合は `make dev/all`。本番 deploy は行わず、fork 後の実サービスだけに protected main / production environment の deploy 設定を追加する。
+## 変更別の必須テスト
 
-## 必須テスト
+- **ルート追加・変更**: `test/permissions.test.ts` の全ロール・組織・未認証・未知パス表を更新。
+- **データ読み書き**: `test/tenant-isolation.test.ts` で 3 テナント同時投入・偽装入力・越境 read/write 拒否を検証。
+- **Zod 契約変更**: `test/item.contract.test.ts` で境界値と unknown key の扱いを検証。
+- **Worker 結合 / 時刻境界**: `test/items.integration.test.ts`（D1・通知成功/失敗）および `test/*.time.test.ts`（時刻引数注入）を更新。
+- **UI / セッション変更**: `src/web/App.test.tsx`・`client.test.ts`・`platform/transport.test.ts`・`auth/session.test.ts` を先に Red にしてから実装し、`test:web` と `e2e`（`@e2e-covers` 対応維持）を通す。
 
-- 新route: `permissions.test.ts` の全role/org/unauthenticated/default-deny表へ行を追加する。
-- item query/write: `tenant-isolation.test.ts` で3 tenant、偽装入力、越境read/writeを検証する。
-- Zod変更: `item.contract.test.ts` で境界値とunknown keyの扱いを固定する。
-- Worker flow: `items.integration.test.ts` でD1結果、status、通知成功/失敗を検証する。
-- 時刻を使う機能: `*.time.test.ts` を分け、実時刻でなく引数注入する。
-- UI変更: `src/web/App.test.tsx`（workspace sign-in/out、loading、validation、create/error/401、表示とaccessibility）と `client.test.ts`（bearer/logout）を対象に応じて先に失敗させ、`test:web` と e2e を実行する。新しい production behavior は frontend も例外なく test-first。
-- Web transport/session変更: `src/web/platform/transport.test.ts` と `src/web/auth/session.test.ts` でsame-origin fetch、sessionStorage、bearer/logoutを先に固定する。
-- Approved UC/AC: `e2e/smoke.spec.ts` の `@e2e-covers` を各scenario直前に置き、`docs/testing/E2E_TRACEABILITY.md` の100%対応を維持する。
+## 完了条件と同期対象ドキュメント
 
-## コピー時の確認
-
-1. package名、service名、port、Wrangler name、D1 binding/ID、migration targetを置換する。
-2. item contract/schema/routes/UI/testsを新domain名へ置換する。
-3. admin側のbindingとorganization sync先を人間承認済み設計に合わせる。
-4. `packages/contracts/src/index.ts` と新サービスの `AppType` exportを接続する。
-5. `pnpm -r cf-typegen`、migration、seed、`pnpm check`、対象e2eを通す。
-6. Tauriを使うサービスはこの雛形ではなく`example_tauri_service`をコピーする。
-7. CODEMAP、deploy/infra文書、サービス固有AGENTSを新しい責務へ更新する。
-
-## 文書と完了
-
-binding、data ownership、entry、port、deploy方針が変われば `CODEMAP.md` と関連how-toを更新する。package scriptや検証方法を変えればこのファイルも同じ変更で更新する。
-
-完了前に、対象テスト、`pnpm --filter @app/example_service typecheck`、必要なe2e、`pnpm run test:traceability`、最後にルート `pnpm check` をgreenにする。secret、deploy、pushはルートの承認規則に従う。
+対象テスト、`typecheck`、必要な `e2e`、`pnpm run test:traceability`、およびルートの **`pnpm check`** をすべて緑にする。雛形の構成や契約を変えた場合は `example_tauri_service` との整合、`CODEMAP.md`、関連 how-to を確認・更新する。

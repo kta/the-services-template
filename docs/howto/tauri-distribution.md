@@ -1,6 +1,6 @@
 # Admin Tauri 配布準備
 
-この文書は `services/admin` の Tauri v2 検証 artifact を作り、署名済み配布へ引き渡すための手順である。Tauri アプリは既存 Worker の Web/API と別の配布物であり、Cloudflare deploy はこの手順に含めない。
+この文書は `services/admin` の Tauri 検証 artifact を作り、署名済み配布へ引き渡すための手順である。Tauri アプリは既存 Worker の Web/API と別の配布物であり、Cloudflare deploy はこの手順に含めない。
 
 ## 現在の境界
 
@@ -12,7 +12,7 @@
 
 ## ローカルで確認するコマンド
 
-Node 22、pnpm 11、Rust 1.88.0、Xcode、CocoaPods、XcodeGen 2.46.0、Android platform API 35、Android NDK 27.2.12479018 を用意した環境で実行する。Rust はリポジトリの `rust-toolchain.toml` で固定し、CI の manual verification workflow も Rust/XcodeGen/Android のバージョンを検査する。Tauri が生成した Gradle の compileSdk/ndkVersion と一致しなければ停止する。Tauri CLI は `pnpm-lock.yaml`、Rust crate は各 `Cargo.lock` を正とする。
+`mise.toml`（Node / pnpm）、`rust-toolchain.toml`（Rust）、Xcode、CocoaPods、および `.github/workflows/tauri-build.yml` で固定された XcodeGen / Android SDK platform / Android NDK / JDK を用意した環境で実行する。CI の manual verification workflow もこれらのピンとの一致を検査し、Tauri が生成した Gradle の `compileSdk` / `ndkVersion` と一致しなければ停止する。Tauri CLI は `pnpm-lock.yaml`、Rust crate は各 `Cargo.lock` を正とする。
 
 ```sh
 # CLI と設定の確認

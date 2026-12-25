@@ -3,21 +3,6 @@ packages:
   - 'services/*'
   - 'packages/*'
 
-# pnpm 11 defaults to a 24-hour release-age gate. These exact versions were
-# reviewed during the 2026-08-22 modernization; future versions remain gated.
-minimumReleaseAgeExclude:
-  - '@biomejs/biome@2.5.10'
-  - '@biomejs/cli-darwin-arm64@2.5.10'
-  - '@biomejs/cli-darwin-x64@2.5.10'
-  - '@biomejs/cli-linux-arm64-musl@2.5.10'
-  - '@biomejs/cli-linux-arm64@2.5.10'
-  - '@biomejs/cli-linux-x64-musl@2.5.10'
-  - '@biomejs/cli-linux-x64@2.5.10'
-  - '@biomejs/cli-win32-arm64@2.5.10'
-  - '@biomejs/cli-win32-x64@2.5.10'
-  - '@cloudflare/workers-types@5.20260822.1 || 5.20261223.1'
-  - '@testing-library/user-event@14.6.6'
-
 # Postinstall scripts are opt-in. Keep this allowlist minimal and auditable.
 allowBuilds:
   '@biomejs/biome': true
@@ -34,7 +19,7 @@ overrides:
 
 # Single source of version truth (referenced as "catalog:" in package.json).
 catalog:
-  typescript: ^7.0.2
+  typescript: ^7.1.2
 
   # Backend (Hono Workers)
   hono: ^5.0.5
@@ -46,15 +31,15 @@ catalog:
   '@cloudflare/workers-types': ^5.20261223.1
 
   # Testing
-  vitest: ^4.1.11
-  '@cloudflare/vitest-pool-workers': ^0.22.0
-  '@vitest/coverage-istanbul': ^4.1.11
-  '@playwright/test': ^1.62.1
-  '@testing-library/dom': ^10.4.1
-  '@testing-library/jest-dom': ^7.0.1
-  '@testing-library/react': ^16.3.2
-  '@testing-library/user-event': ^14.6.6
-  jsdom: ^30.0.1
+  vitest: ^5.1.2
+  '@cloudflare/vitest-plugin': ^1.13.2
+  '@vitest/coverage-istanbul': ^5.1.2
+  '@playwright/test': ^1.66.1
+  '@testing-library/dom': ^10.4.2
+  '@testing-library/jest-dom': ^8.0.0
+  '@testing-library/react': ^16.3.3
+  '@testing-library/user-event': ^14.6.15
+  jsdom: ^31.3.0
 
   # Frontend (React + Vite)
   vite: ^8.4.6
@@ -72,5 +57,8 @@ catalog:
   '@tauri-apps/api': ^2.13.0
 
   # Tooling
-  '@biomejs/biome': ^2.5.10
+  '@biomejs/biome': ^2.6.12
   '@tauri-apps/cli': ^2.13.1
+
+minimumReleaseAgeExclude:
+  - '@cloudflare/workers-types@5.20261223.1'
