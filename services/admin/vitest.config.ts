@@ -1,4 +1,4 @@
-import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-pool-workers'
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
 import { defineConfig } from 'vitest/config'
 import { JWT_TEST_PRIVATE_KEY, JWT_TEST_PUBLIC_KEY } from '../../packages/shared/test/jwt-keys'
 

@@ -7,7 +7,7 @@ the free plan (since 2026-02), but this template deliberately does not use them 
 notifications go through the notifier's sync send API instead (see `main.tf` and
 `docs/howto/notifications.md`).
 
-Use the repository-pinned Terraform **1.10.5 or newer within the 1.x major**:
+Use the repository-pinned Terraform **1.17.3 or newer within the 1.x major**:
 `mise install` reads the version from the repository `mise.toml`. The S3 backend
 uses `use_lockfile`, which is unavailable on older Terraform releases.
 

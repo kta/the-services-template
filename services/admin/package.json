@@ -39,7 +39,7 @@
   "devDependencies": {
     "@app/example_service": "workspace:*",
     "@cloudflare/vite-plugin": "catalog:",
-    "@cloudflare/vitest-pool-workers": "catalog:",
+    "@cloudflare/vitest-plugin": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@playwright/test": "catalog:",
     "@testing-library/dom": "catalog:",

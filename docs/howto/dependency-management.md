@@ -24,7 +24,7 @@ pnpm install --frozen-lockfile
 miseがない一時環境では、repositoryを変更せず同じversionを実行できる。
 
 ```sh
-npx -y pnpm@11.22.0 install --frozen-lockfile
+npx -y pnpm@12.31.0 install --frozen-lockfile
 ```
 
 恒常的な開発環境ではmiseを使い、複数のpinを手動でずらさない。

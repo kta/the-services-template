@@ -28,7 +28,7 @@ production workflow と required reviewer を通す。
 
 ## 1. 基盤を作る（Terraform）
 
-Terraform 1.10.5 以上（`mise install` で固定）を使う。ローカルでは
+Terraform 1.17.3 以上（`mise install` で固定）を使う。ローカルでは
 `make infra/check` の credentialless な format/init/validate のみを実行する。本番の
 resource 作成・変更は、Terraform state を管理する組織の protected `main` /
 required reviewer 付き infrastructure workflow から、reviewed plan artifact を承認して

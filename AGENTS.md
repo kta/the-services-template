@@ -72,7 +72,7 @@ Lefthook は開発中の早期フィードバック、CI `verify` は迂回で�
 | `packages/ui` (`@app/ui`) | TS/TSX + theme.css | — | **デザイントークン単一ソース** + 共有プリミティブ |
 | `packages/shared` (`@app/shared`) | TS | — | 認証(JWT/password/hono ミドルウェア) / internal 呼び出し / JST 日付 / 解析(GA4) |
 
-各サービスの中身: `src/worker/`（Hono + Drizzle schema）/ `src/web/`（React SPA）/ `migrations/` / `test/`（vitest-pool-workers）/ `e2e/`（Playwright）。ops・notifier は SPA/D1 を持たない（`src/` 直下に Worker のみ）。
+各サービスの中身: `src/worker/`（Hono + Drizzle schema）/ `src/web/`（React SPA）/ `migrations/` / `test/`（@cloudflare/vitest-plugin）/ `e2e/`（Playwright）。ops・notifier は SPA/D1 を持たない（`src/` 直下に Worker のみ）。
 
 ## セキュリティ / やってはいけない
 - ドメインクエリのテナントスコープを外さない。認証フロー（`packages/shared` の auth）を無断で変えない。

@@ -39,7 +39,7 @@
 ### 動かす
 
 ```sh
-mise install    # Node 22 / pnpm 11 / Terraform 1.10.5 を入れる
+mise install    # Node 22 / pnpm 12 / Terraform 1.17.3 を入れる
 make init       # 必要なものを全部そろえる（初回のみ・数分かかります）
 
 make dev/admin  # → http://localhost:5174 が管理コンソール

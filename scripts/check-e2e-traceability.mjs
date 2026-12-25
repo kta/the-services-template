@@ -3,8 +3,8 @@
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { NodeFlags, SyntaxKind } from 'typescript/unstable/ast'
-import { API } from 'typescript/unstable/sync'
+import { NodeFlags, SyntaxKind } from 'typescript/ast'
+import { API } from 'typescript/sync'
 
 const IDENTIFIER = '(?:UC|AC)-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+'
 const definitionPattern = new RegExp(`^[\\t ]*-\\s+(${IDENTIFIER}):\\s+\\S.*$`, 'gm')
@@ -173,7 +173,7 @@ async function playwrightTestCalls(path) {
   const api = new API()
   let snapshot
   try {
-    snapshot = api.updateSnapshot({ openFiles: [path] })
+    snapshot = api.createSnapshot({ openFiles: [path] })
     const project = snapshot.getDefaultProjectForFile(path)
     const file = project?.program.getSourceFile(path)
     if (!file) throw new Error(`TypeScript could not parse E2E file ${path}.`)

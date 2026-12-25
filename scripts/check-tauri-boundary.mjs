@@ -3,8 +3,8 @@
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import * as ts from 'typescript/unstable/ast'
-import { API as TypeScriptAPI } from 'typescript/unstable/sync'
+import * as ts from 'typescript/ast'
+import { API as TypeScriptAPI } from 'typescript/sync'
 import { validateNativeBoundaryManifest } from './native-boundary-manifest.mjs'
 import { forbiddenSecretMarkersInText } from './secret-boundary.mjs'
 import { validateServiceCatalog } from './service-catalog.mjs'
@@ -1184,7 +1184,7 @@ async function validateTarget(workspace, target) {
   }
   const webSources = [...allWebSources, ...importedTestSources]
   const typeScriptApi = new TypeScriptAPI({ cwd: workspace })
-  const typeScriptSnapshot = typeScriptApi.updateSnapshot({ openFiles: webSources })
+  const typeScriptSnapshot = typeScriptApi.createSnapshot({ openFiles: webSources })
   try {
     for (const path of webSources) {
       const project =
