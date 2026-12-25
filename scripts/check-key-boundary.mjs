@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 const SEARCH_ROOTS = ['packages', 'services', 'scripts', '.github', 'infra']
 const SKIP_DIRECTORIES = new Set([
   '.git',
+  '.cloudflare',
   '.wrangler',
   'node_modules',
   'dist',

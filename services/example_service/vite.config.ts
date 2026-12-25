@@ -2,6 +2,7 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { cloudflareDistBridgePlugin } from '../../scripts/cloudflare-dist-bridge.mjs'
 import { webCspPlugin } from '../../scripts/web-csp.mjs'
 
 const e2eStatePath = process.env.E2E_STATE_PATH
@@ -21,17 +22,24 @@ export default defineConfig({
     webCspPlugin(),
     cloudflare({
       persistState,
+      types: { generate: false },
       config: e2eAuth
-        ? (config) => {
-            // E2E builds use test-only credentials without changing the
-            // production wrangler.jsonc secret boundary.
-            config.vars = { ...config.vars, AUTH_DEV_GRANT: 'true' }
-            config.secrets = {
-              required: [...(config.secrets?.required ?? []), 'AUTH_DEV_PRIVATE_KEY'],
-            }
-          }
+        ? (config) => ({
+            ...config,
+            worker: {
+              ...config.worker,
+              env: {
+                ...config.worker.env,
+                // E2E builds use test-only credentials without changing the
+                // production wrangler.jsonc / cloudflare.config.ts secret boundary.
+                AUTH_DEV_GRANT: { type: 'text', value: 'true' },
+                AUTH_DEV_PRIVATE_KEY: { type: 'secret' },
+              },
+            },
+          })
         : undefined,
     }),
+    cloudflareDistBridgePlugin('example_service'),
   ],
   server: {
     port: 5173,

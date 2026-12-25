@@ -6,6 +6,7 @@
   "ignoreFiles": [
     ".agents/skills/design-select/scripts/**",
     "scripts/check-new-service-skill.mjs",
+    "scripts/cloudflare-dist-bridge.d.mts",
     "scripts/run-native-service.mjs",
     "scripts/tauri-dev-host.d.mts",
     "scripts/without-git-local-env.mjs",
@@ -28,6 +29,7 @@
     },
     "services/admin": {
       "entry": [
+        "cloudflare.config.ts",
         "test/**/*.test.ts",
         "vitest.config.ts",
         "vite.tauri.config.ts",
@@ -37,12 +39,18 @@
       "vitest": false
     },
     "services/example_service": {
-      "entry": ["test/**/*.test.ts", "vitest.config.ts", "src/web/**/*.test.{ts,tsx}"],
+      "entry": [
+        "cloudflare.config.ts",
+        "test/**/*.test.ts",
+        "vitest.config.ts",
+        "src/web/**/*.test.{ts,tsx}"
+      ],
       "project": ["src/**/*.{ts,tsx,css}", "test/**/*.ts", "e2e/**/*.ts", "*.ts"],
       "vitest": false
     },
     "services/example_tauri_service": {
       "entry": [
+        "cloudflare.config.ts",
         "test/**/*.test.ts",
         "vitest.config.ts",
         "vite.tauri.config.ts",
