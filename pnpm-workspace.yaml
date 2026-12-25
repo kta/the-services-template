@@ -12,6 +12,11 @@ allowBuilds:
   sharp: true
   workerd: true
 
+# Security override (GHSA-67mh-4wv8-2f99): drizzle-kit@0.31.11 transitively
+# pulls @esbuild-kit/core-utils -> esbuild@0.18.20 (vulnerable <=0.24.2).
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.28.2
+
 # Single source of version truth (referenced as "catalog:" in package.json).
 catalog:
   typescript: ^7.1.2
