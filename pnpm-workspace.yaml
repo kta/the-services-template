@@ -52,7 +52,7 @@ catalog:
   jsdom: ^30.0.1
 
   # Frontend (React + Vite)
-  vite: ^8.2.2
+  vite: ^8.2.6
   '@vitejs/plugin-react': ^6.1.0
   '@cloudflare/vite-plugin': ^1.53.1
   tailwindcss: ^4.3.3
