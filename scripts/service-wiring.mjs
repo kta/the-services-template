@@ -910,7 +910,7 @@ function reviewedCredentialedStepProfile(workflowPath, step) {
   if (
     step.uses === NODE_ACTION &&
     exactFields(step, ['uses', 'with']) &&
-    exactKeys(step.with, { 'node-version': 22, cache: 'pnpm' })
+    exactKeys(step.with, { 'node-version': 26, cache: 'pnpm' })
   ) {
     return 'node-setup'
   }

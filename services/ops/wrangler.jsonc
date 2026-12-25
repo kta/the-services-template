@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ops",
   "main": "src/index.ts",
-  "compatibility_date": "2026-06-25",
+  "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
   // Backup generations (private bucket, no public access). The Workflow prunes
   // to 30 generations (~15 days); an R2 lifecycle rule (e.g. 16d) can serve as

@@ -250,10 +250,10 @@ on:
 permissions:
   contents: read
 env:
-  NODE_VERSION: 22
+  NODE_VERSION: 26
   ANDROID_PLATFORM_API: 35
   ANDROID_NDK_VERSION: 27.2.12479018
-  XCODEGEN_VERSION: 2.46.0
+  XCODEGEN_VERSION: 2.49.1
 jobs:
   macos-universal:
     name: booking macOS universal app bundle
@@ -287,7 +287,7 @@ jobs:
       - name: Check native security boundary
         run: ${trustedNativeNode} scripts/native-workflow.mjs booking boundary
       - name: Check pinned Rust toolchain
-        run: test "$(rustc --version | awk '{print $2}')" = "1.88.0"
+        run: test "$(rustc --version | awk '{print $2}')" = "1.101.0"
       - name: Check unsigned desktop release boundary
         run: ${trustedNativeNode} scripts/native-workflow.mjs booking check-release
       - name: Install universal Rust targets
@@ -606,8 +606,8 @@ test('native workflow rejects inherited execution injection and custom default s
   const mutations = [
     (source) =>
       source.replace(
-        '  XCODEGEN_VERSION: 2.46.0',
-        '  XCODEGEN_VERSION: 2.46.0\n  NODE_OPTIONS: --require=./rogue.cjs',
+        '  XCODEGEN_VERSION: 2.49.1',
+        '  XCODEGEN_VERSION: 2.49.1\n  NODE_OPTIONS: --require=./rogue.cjs',
       ),
     (source) =>
       source.replace(

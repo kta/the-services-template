@@ -36,7 +36,7 @@ function requireMatch(source, pattern, message) {
 const rustToolchain = await readFile(join(root, 'rust-toolchain.toml'), 'utf8')
 requireMatch(
   rustToolchain,
-  /channel\s*=\s*"1\.88\.0"[\s\S]*components\s*=\s*\["rustfmt",\s*"clippy"\]/,
+  /channel\s*=\s*"1\.101\.0"[\s\S]*components\s*=\s*\["rustfmt",\s*"clippy"\]/,
   'Rust native builds must use the reviewed pinned toolchain with format and lint components',
 )
 

@@ -9,13 +9,13 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: 22
+  NODE_VERSION: 26
   # Keep native verification reproducible. If Tauri changes its generated
   # Android project, the alignment step below fails until these pins are
   # reviewed and updated deliberately.
   ANDROID_PLATFORM_API: 35
   ANDROID_NDK_VERSION: 27.2.12479018
-  XCODEGEN_VERSION: 2.46.0
+  XCODEGEN_VERSION: 2.49.1
 
 jobs:
   macos-universal:
@@ -50,7 +50,7 @@ jobs:
       - name: Check native security boundary
         run: ${{ steps.trusted-node.outputs.path }} scripts/native-workflow.mjs example_tauri_service boundary
       - name: Check pinned Rust toolchain
-        run: test "$(rustc --version | awk '{print $2}')" = "1.88.0"
+        run: test "$(rustc --version | awk '{print $2}')" = "1.101.0"
       - name: Check unsigned desktop release boundary
         run: ${{ steps.trusted-node.outputs.path }} scripts/native-workflow.mjs example_tauri_service check-release
       - name: Install universal Rust targets
@@ -102,7 +102,7 @@ jobs:
       - name: Check native security boundary
         run: ${{ steps.trusted-node.outputs.path }} scripts/native-workflow.mjs example_tauri_service boundary
       - name: Check pinned Rust toolchain
-        run: test "$(rustc --version | awk '{print $2}')" = "1.88.0"
+        run: test "$(rustc --version | awk '{print $2}')" = "1.101.0"
       - name: Install iOS simulator Rust target
         run: rustup target add aarch64-apple-ios-sim
       - name: Install XcodeGen
@@ -164,7 +164,7 @@ jobs:
       - name: Check native security boundary
         run: ${{ steps.trusted-node.outputs.path }} scripts/native-workflow.mjs example_tauri_service boundary
       - name: Check pinned Rust toolchain
-        run: test "$(rustc --version | awk '{print $2}')" = "1.88.0"
+        run: test "$(rustc --version | awk '{print $2}')" = "1.101.0"
       - name: Install Android SDK prerequisites
         shell: bash
         run: |
@@ -235,7 +235,7 @@ jobs:
       - name: Check native security boundary
         run: ${{ steps.trusted-node.outputs.path }} scripts/native-workflow.mjs example_tauri_service boundary
       - name: Check pinned Rust toolchain
-        run: test "$(rustc --version | awk '{print $2}')" = "1.88.0"
+        run: test "$(rustc --version | awk '{print $2}')" = "1.101.0"
       - name: Install Android SDK prerequisites
         shell: bash
         run: |

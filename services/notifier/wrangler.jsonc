@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "notifier",
   "main": "src/index.ts",
-  "compatibility_date": "2026-06-25",
+  "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
   // Idempotency store (dedupe key = caller:job.id, TTL 24h). Callers may redeliver.
   "kv_namespaces": [{ "binding": "DEDUPE", "id": "00000000000000000000000000000000" }],

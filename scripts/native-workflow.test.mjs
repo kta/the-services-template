@@ -154,7 +154,7 @@ test('rebuilds the native child environment without Node or package-manager inje
         JAVA_HOME: '/opt/java',
         ANDROID_PLATFORM_API: '35',
         ANDROID_NDK_VERSION: '27.2.12479018',
-        XCODEGEN_VERSION: '2.46.0',
+        XCODEGEN_VERSION: '2.49.1',
         PATH: './rogue-bin',
         NODE_OPTIONS: '--require=./rogue.cjs',
         NODE_PATH: './rogue-modules',
@@ -171,7 +171,7 @@ test('rebuilds the native child environment without Node or package-manager inje
       JAVA_HOME: '/opt/java',
       ANDROID_PLATFORM_API: '35',
       ANDROID_NDK_VERSION: '27.2.12479018',
-      XCODEGEN_VERSION: '2.46.0',
+      XCODEGEN_VERSION: '2.49.1',
       PATH: '/reviewed/node/bin:/reviewed/pnpm/bin:/runner/.cargo/bin:/opt/android/platform-tools:/opt/android/cmdline-tools/latest/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
     },
   )
