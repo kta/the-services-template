@@ -1,6 +1,6 @@
 # 依存関係の管理
 
-この文書は、依存の更新・追加・削除と、pnpm/Knip/Renovateの運用手順の正典である。共有versionの単一ソースはルートの `pnpm-workspace.yaml` catalog、解決結果の正典は `pnpm-lock.yaml` とする。
+この文書は、依存の更新・追加・削除と、pnpm / Knip / Dependabot / Renovate の運用手順の正典である。共有 version の単一ソースはルートの `pnpm-workspace.yaml` catalog、解決結果の正典は `pnpm-lock.yaml`（Rust は各 `Cargo.lock`、Terraform は `.terraform.lock.hcl`）とする。README や各種ドキュメント本文にはバージョン番号を直書きしない。
 
 ## 基本方針
 
@@ -21,10 +21,10 @@ pnpm --version
 pnpm install --frozen-lockfile
 ```
 
-miseがない一時環境では、repositoryを変更せず同じversionを実行できる。
+miseがない一時環境では、`package.json#packageManager` に宣言されたバージョンをそのまま実行できる。
 
 ```sh
-npx -y pnpm@12.31.0 install --frozen-lockfile
+npx -y "$(jq -r .packageManager package.json)" install --frozen-lockfile
 ```
 
 恒常的な開発環境ではmiseを使い、複数のpinを手動でずらさない。
@@ -52,7 +52,7 @@ major、Cloudflare/Vite/Vitestの連動更新、Zodなど契約推論へ影響�
 
 ### 3. Install policyを確認する
 
-pnpm 11は依存build scriptをdefault denyし、24時間のrelease-age gateを持つ。
+pnpm は依存 build script を default deny し、release-age gate を持つ。
 
 - `allowBuilds` はnative binary生成など本当に必要なpackageだけ `true` にする。
 - `dangerouslyAllowAllBuilds` を使わない。
@@ -111,9 +111,10 @@ pnpm install --frozen-lockfile
 
 upstreamが最新安定版をまだsupportしない場合だけ、互換性のある最新versionを選び、理由、公式issue、解除条件をPRへ残す。
 
-## Renovate
+## Dependabot と Renovate
 
-`renovate.json` はnpm/pnpmだけでなく、GitHub Actions、mise、Terraform providerも監視し、次を担う。
+- **Dependabot（`.github/dependabot.yml` + GitHub Security 設定）**: GitHub の脆弱性アラート・自動セキュリティ更新を有効化し、週次で `npm`（pnpm workspace）・`cargo`（各 Tauri `src-tauri`）・`terraform`・`github-actions` の更新 PR を作成する。
+- **Renovate（`renovate.json`）**: npm/pnpm に加え、GitHub Actions、mise、Terraform provider を監視し、次を担う。
 
 - Dependency DashboardとConventional Commit
 - 24時間のminimum release age（pnpm側policyと二重化）

@@ -2,7 +2,7 @@
 
 > A Cloudflare-only TypeScript monorepo starter that runs entirely on the free tier — one Worker per service serving a React SPA + Hono API on the same origin, D1 per domain, built-in auth + backups + monitoring, Terraform, SDD/TDD, and an AI-agent design harness.
 
-**AI エージェント（Claude Code など）に業務 Web アプリを作らせるための土台**です。ログイン・データベース・メール通知・バックアップ・監視といった「毎回作るのが面倒で、間違えると事故になる部分」が最初から入っていて、**Cloudflare の無料枠だけで本番運用できます**。
+**AI コーディングエージェント（Claude Code / Codex / Cursor / Copilot / Antigravity など）に業務 Web アプリを作らせるための土台**です。ログイン・データベース・メール通知・バックアップ・監視といった「毎回作るのが面倒で、間違えると事故になる部分」が最初から入っていて、**Cloudflare の無料枠だけで本番運用できます**。
 
 あなたが用意するのは「何を作りたいか」だけ。技術選定・型・デザインのルールはリポジトリ側（[`AGENTS.md`](./AGENTS.md)）がエージェントに強制するので、**指示が雑でも出来上がるものは揃います**。
 
@@ -32,14 +32,14 @@
 
 | ツール | 何のため | 入れ方 |
 |---|---|---|
-| [mise](https://mise.jdx.dev) | Node と pnpm のバージョンを自動で合わせる | 公式サイトの手順どおり（**必須**） |
+| [mise](https://mise.jdx.dev) | Node / pnpm / Terraform のバージョンを `mise.toml` に自動で合わせる | 公式サイトの手順どおり（**必須**） |
 | [gh](https://cli.github.com)（GitHub CLI） | あとでエージェントに GitHub 設定を任せるため | `brew install gh` → `gh auth login` |
-| Claude Code などのエージェント | 開発の主役 | 公式手順どおり |
+| AI コーディングエージェント | 開発の主役（`AGENTS.md` / `.agents/skills` 対応ツール） | 各ツールの公式手順どおり |
 
 ### 動かす
 
 ```sh
-mise install    # Node 22 / pnpm 12 / Terraform 1.17.3 を入れる
+mise install    # mise.toml に定義されたツールチェーンを入れる
 make init       # 必要なものを全部そろえる（初回のみ・数分かかります）
 
 make dev/admin  # → http://localhost:5174 が管理コンソール
@@ -77,7 +77,7 @@ make help                  # コマンド一覧
 ローカル開発導線を揃えます。本番 deploy・remote migration はローカルtargetに追加せず、
 protected `main` の production workflow に登録します。
 
-`example_service` は Web-only で、`src-tauri`、Tauri 依存・scripts、native CI を持ちません。`example_tauri_service` は Tauri v2 の完成形雛形です。`make dev/example_tauri_service/tauri` が Worker/Vite dev server と native window をまとめて起動します。同じ :5175 を使う Web dev server とは同時に起動しません。iOS/Android 実機の HMR では `TAURI_DEV_HOST=<開発端末から到達できる host>` と必要な port forwarding を設定します。desktop / iOS / Android の前提と unsigned artifact の手順は [`docs/howto/tauri-example-service.md`](./docs/howto/tauri-example-service.md) を参照してください。
+`example_service` は Web-only で、`src-tauri`、Tauri 依存・scripts、native CI を持ちません。`example_tauri_service` は Tauri ネイティブ対応の完成形雛形です。`make dev/example_tauri_service/tauri` が Worker/Vite dev server と native window をまとめて起動します。同じ :5175 を使う Web dev server とは同時に起動しません。iOS/Android 実機の HMR では `TAURI_DEV_HOST=<開発端末から到達できる host>` と必要な port forwarding を設定します。desktop / iOS / Android の前提と unsigned artifact の手順は [`docs/howto/tauri-example-service.md`](./docs/howto/tauri-example-service.md) を参照してください。
 
 SPA サービスの directory/package、Web/Tauri 種別、production deploy 可否、native CI 対象の単一ソースは root [`service-catalog.json`](./service-catalog.json) です。SPA を持たない `notifier` / `ops` は同 catalog の `workerOnlyServices` に `{ directory, package, deployable }` object として明示し、SPA 配列の外に置きます。サービスをコピーしたら catalog へ登録し、`node scripts/service-catalog.mjs validate-repository` で全 `services/*` package、Make、combined test、E2E、production CI/workflow 実ノードの双方向一致を確認します。
 
@@ -228,7 +228,7 @@ infra/terraform           クラウド側リソースの定義
 - [`docs/README.md`](./docs/README.md) — **「何をしたいときにどれを読むか」の案内**（まずここ）
 - [`AGENTS.md`](./AGENTS.md) — **エージェント向けの全ルール**（`CLAUDE.md` はこれへのシンボリックリンク）
 - [`docs/howto/agent-development.md`](./docs/howto/agent-development.md) — 開発体制とワークフロー
-- [`docs/howto/dependency-management.md`](./docs/howto/dependency-management.md) — 依存の更新・追加・削除とRenovate運用
+- [`docs/howto/dependency-management.md`](./docs/howto/dependency-management.md) — 依存の更新・追加・削除と Dependabot / Renovate 運用
 - [`docs/frontend/DESIGN_RULE.md`](./docs/frontend/DESIGN_RULE.md) — デザインの決まり
 - [`docs/howto/restore.md`](./docs/howto/restore.md) — バックアップからの復旧手順
 - [`SECURITY.md`](./SECURITY.md) — 脆弱性の報告先

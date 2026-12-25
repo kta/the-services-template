@@ -13,7 +13,7 @@
 1. **システムプロンプトは秘密でもセキュリティ制御でもない**（OWASP LLM07:2025）。難読化・非開示は多層防御の一要素として有効だが、**唯一の防御にしてはならない**。
 2. **セキュリティ制御は LLM の外部に、決定論的・監査可能な形で置く**。認可・フィルタ・レート制限・スキーマ検証を「モデルが従ってくれること」に依存させない。
 3. **検出型ガードレール（Llama Guard 等）は単体では破られる**。実証研究で主要製品が敵対的手法により最大 100% 回避可能。決定論的制御と**必ず併用**する。
-4. **AGENTS.md の絶対ルールを LLM 面にも適用**: テナントスコープ（`organization_id`）・secrets は `wrangler secret put`・Zod 単一ソースはガードレール入出力にも及ぶ。
+4. **AGENTS.md の絶対ルールを LLM 面にも適用**: テナントスコープ（`organization_id`）・secrets は GitHub `production` environment secret から protected workflow の allowlist 経由で反映（コードや `vars` に置かず、ローカルからの `wrangler secret put` も禁止）・Zod 単一ソースはガードレール入出力にも及ぶ。
 
 ---
 

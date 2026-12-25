@@ -50,8 +50,8 @@ API token をコマンド引数やリポジトリへ書かない。Account ID �
 
 Terraform（D1 / KV / R2 の定義。適用は protected workflow のみ）:
 
-Terraform は `mise.toml` で **1.17.3** に固定する（`mise install`）。
-S3/R2 backend の `use_lockfile` を使うため、1.10 未満では実行しない。
+Terraform は `mise.toml` で固定されたバージョンを使う（`mise install`）。
+S3/R2 backend の `use_lockfile` を使うため、`infra/terraform/cloudflare/versions.tf` の `required_version` 制約を満たさない古い環境では実行しない。
 
 ローカルでは `make infra/check` または次の credentialless 検査だけを実行する。
 

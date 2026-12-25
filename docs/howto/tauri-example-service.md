@@ -1,6 +1,6 @@
 # example_tauri_service Tauri 開発・配布準備
 
-この文書は services/example_tauri_service の Tauri v2 shell をローカルで確認し、検証 artifact を作るための手順である。example_tauri_service はコピー元の雛形なので、本番 Worker としての deploy や、この dev 認証をそのまま使った配布は行わない。
+この文書は `services/example_tauri_service` の Tauri shell をローカルで確認し、検証 artifact を作るための手順である。`example_tauri_service` はコピー元の雛形なので、本番 Worker としての deploy や、この dev 認証をそのまま使った配布は行わない。
 
 ## まず使うコマンド
 
@@ -29,7 +29,7 @@ example_tauri_service の /api/auth/token は AUTH_DEV_GRANT=true と AUTH_DEV_P
 
 ## 前提ツール
 
-Web 開発の前提に加えて、desktop は Rust と各 OS の Tauri build tool、iOS は Xcode / CocoaPods / XcodeGen 2.46.0、Android は platform API 35 / NDK 27.2.12479018 / Java 17 が必要になる。Rust toolchain はリポジトリの `rust-toolchain.toml`（1.88.0）で固定し、manual verification workflow は Rust/XcodeGen/Android のバージョンを検査する。Tauri が生成した Gradle の compileSdk/ndkVersion と一致しなければ停止する。Tauri CLI は `pnpm-lock.yaml`、Rust crate は各 `Cargo.lock` を正とする。
+Web 開発の前提（`mise.toml`）に加えて、desktop は Rust と各 OS の Tauri build tool、iOS は Xcode / CocoaPods / XcodeGen、Android は Android SDK platform / NDK / JDK が必要になる。Rust toolchain は `rust-toolchain.toml`、XcodeGen / Android SDK / NDK / JDK の検証バージョンは `.github/workflows/example-tauri-build.yml` のピン定義を単一ソースとし、manual verification workflow はこれらの一致を検査する。Tauri が生成した Gradle の `compileSdk` / `ndkVersion` と一致しなければ停止する。Tauri CLI は `pnpm-lock.yaml`、Rust crate は各 `Cargo.lock` を正とする。
 
     pnpm --filter @app/example_tauri_service exec tauri --version
     pnpm --filter @app/example_tauri_service exec tauri info

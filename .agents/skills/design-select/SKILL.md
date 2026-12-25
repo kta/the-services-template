@@ -1,41 +1,41 @@
 ---
 name: design-select
-description: Use when creating a new screen or significantly changing a UI's look. Presents 2-3 design candidates as clickable HTML mockups in the user's browser (local preview server), lets the user pick one, then implements the winner per DESIGN_RULE.
+description: Present 2-3 distinct UI design candidates as interactive HTML mockups in a local preview server so the user can click to choose before React implementation. Use when creating a new screen, redesigning a layout, or making major visual UI changes.
 ---
 
-# design-select — デザイン候補を HTML で提示して選ばせる
+# design-select — ブラウザ比較による UI デザイン選択
 
-UI の新規作成・大幅変更では、**いきなり React を書かず、デザイン候補 2〜3 案を HTML モックとしてブラウザに出し、ユーザーにクリックで選ばせてから実装する**。サーバは superpowers の visual companion を vendored（`scripts/`、MIT — `scripts/LICENSE`）。サーバ運用の詳細は [`references/visual-companion.md`](./references/visual-companion.md)。
+新規画面の作成や大幅な UI 変更では、**いきなり React / TSX を書かず、方向性の異なる 2〜3 案を実物大 HTML モックとしてブラウザに提示し、ユーザーが選択してから実装する**。
+（※軽微な文言・余白調整には不要。`docs/frontend/DESIGN_RULE.md` パス 1 のテキスト提示のみでよい。）
 
-軽微な文言・スタイル修正には使わない（通常の DESIGN_RULE パス 1 テキスト提示で足りる）。
+プレビューサーバ運用の詳細は [`references/visual-companion.md`](./references/visual-companion.md) を参照。
 
-## 手順
+## ワークフロー
 
-1. **候補を計画する（コード禁止）** — `docs/frontend/DESIGN_RULE.md` パス 1（題材 → トークン計画 → シグネチャ要素 → 自己批評）を**候補ごと**に行い、2〜3 案作る。
-   - 各案は**方向性ごと変える**（題材・レイアウト構造・タイポ軸で差別化）。色違いだけの 3 案は禁止。
-   - 全案が NEVER 表（3 大 AI デフォルト面相など）を通過していること。generic な案は候補に入れない。
+1. **候補を計画する（コード作成前）**
+   - `docs/frontend/DESIGN_RULE.md` パス 1（題材 → トークン計画 → シグネチャ要素 → 自己批評）を候補ごとに実施し、2〜3 案を設計する。
+   - 各案は**題材・レイアウト構造・タイポグラフィ軸**で明確に差別化する（色違いだけの複数案や NEVER 表に抵触する AI デフォルト風デザインは禁止）。
 
-2. **サーバ起動**（リポジトリルートを `--project-dir` に。`--open` でブラウザが開く）:
-
+2. **ローカルプレビューサーバを起動する**
    ```sh
    bash .agents/skills/design-select/scripts/start-server.sh \
      --project-dir "$(git rev-parse --show-toplevel)" --open
    ```
+   - `--project-dir` は絶対パス必須。返却 JSON の完全な `url`（`?key=...` 付き）と `screen_dir` / `state_dir` を控える。
 
-   `--project-dir` は**絶対パス必須**（相対パスだと起動に失敗する。`git rev-parse --show-toplevel` は絶対パスを返すのでそのまま使える）。返る JSON の `url`（`?key=` 付きの完全な URL）をユーザーに伝え、`screen_dir` / `state_dir` を控える。落ちていたら同じ `--project-dir` で再起動（同ポート再利用でタブは自動再接続）。
+3. **候補 HTML を `screen_dir` に出力する**
+   - `references/visual-companion.md` の汎用モードはフラグメント対応だが、**`design-select` ではホストフレームの CSS 干渉を避けて各案の独自トークンを正確に比較するため、必ず完全な HTML 文書（`<!DOCTYPE html>` 開始）として出力する**（クリック記録用 `helper.js` はサーバが自動注入する）。
+   - ファイル名は毎回新規にする（例: `design-candidates.html` → 再提示時は `design-candidates-v2.html`）。
+   - 各案を実物大の 1 画面モックとして並べ、ルート要素に `data-choice="a|b|c"` と `onclick="toggleSelect(this)"` を付与し、案の境界に「案 A: <題材名> — クリックで選択」の案内帯を置く。
+   - 各案のトークンは `<style>` 内の CSS カスタムプロパティで表現し、文言は実業務データ相当にする（Lorem ipsum・`{placeholder}` 禁止）。
 
-3. **候補 HTML を `screen_dir` に書く**（例: `design-candidates.html`。ファイル名は再利用禁止、イテレーションは `-v2`）:
-   - **完全な HTML 文書**（`<!DOCTYPE html>` 開始）として書く。フレームで包まれず、デザインがそのまま見える。helper（クリック記録）は自動注入される。
-   - 各候補は**実物大の 1 画面モック**として縦に並べ、候補のルート要素に `data-choice="a|b|c"` と `onclick="toggleSelect(this)"` を付ける。候補間に「案 A: <題材名> — クリックで選択」の帯を挟む。
-   - トークンは案ごとに `<style>` 内の CSS カスタムプロパティで定義（= その案のトークン計画の具現）。書体は Google Fonts の `<link>` で代用してよい（実装時は fontsource で自己ホスト）。
-   - コピーは実データ相当の文言（DESIGN_RULE §4）。Lorem ipsum・`{placeholder}` 禁止。
+4. **ユーザー選択を待つ**
+   - `?key=...` 付きの完全な URL と各案の要点を提示し、ブラウザでのクリック選択とフィードバックを依頼してターンを終える。
 
-4. **ターンを終える** — URL を再掲し、「ブラウザで見て、良い案をクリック → ターミナルで一言ください（修正指示でも OK）」と依頼して待つ。
+5. **選択結果の反映とモック台帳化**
+   - 次ターンで `$STATE_DIR/events`（JSONL の最終 `choice`）とユーザー発言を確認する。追加調整が必要なら `-v2.html` で再提示する。
+   - 採用案の HTML を `docs/frontend/mockups/<画面名>/` にコピーして記録し、不採用の方向性は `docs/frontend/mockups/README.md` に理由とともに追記する（`DESIGN_RULE.md` §6）。
 
-5. **選択を読む** — 次ターンで `$STATE_DIR/events`（JSONL、最後の `choice` が最終選択）とターミナル発言を突き合わせる。修正指示なら新ファイルで再提示。
-
-6. **選ばれたモックを台帳化** — 勝った案の HTML を `docs/frontend/mockups/<画面名>/` にコピーしてコミット対象にし、却下された方向は `docs/frontend/mockups/README.md` に「禁止」として追記する（DESIGN_RULE §6 のモック台帳。`.superpowers/brainstorm/` は gitignore 済みなので、コピーしないと選択結果が残らない）。
-
-7. **実装** — 選ばれた案のトークン計画を `packages/ui/src/theme.css` に反映し、DESIGN_RULE パス 2 で React 実装。**モックの inline CSS をコピペしない**（トークンクラス経由に翻訳する）。
-
-8. **後始末** — `bash .agents/skills/design-select/scripts/stop-server.sh $SESSION_DIR`。
+6. **トークン反映と React 実装・後始末**
+   - 採用案のトークンを `packages/ui/src/theme.css` に反映し、`DESIGN_RULE.md` パス 2 に従ってセマンティックトークン経由で React 実装する（モックの inline CSS の直貼り禁止）。
+   - 完了後に `bash .agents/skills/design-select/scripts/stop-server.sh "$SESSION_DIR"` でサーバを停止する。

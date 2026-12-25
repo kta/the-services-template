@@ -1,42 +1,50 @@
-# Agent がカジュアルに開発できる体制
+# エージェント開発体制とハーネス設計
 
-このリポジトリは AI コーディングエージェント（Claude Code / Cursor / Codex / Copilot）が安全に・低摩擦で開発できるよう整えてある。
+このリポジトリは AI コーディングエージェント（Claude Code / Codex / Cursor / GitHub Copilot / Antigravity / Gemini CLI 等）がツール差なく安全・自律的に開発できるよう設計されている。
 
-## 単一ソースの指示
-- **`AGENTS.md`**（ルート）= 全エージェント共通の指示（[agents.md](https://agents.md/) 標準）。各 `services/*/AGENTS.md` はそのscopeの追加指示。Cursor / Codex は階層に応じて読む。
-- **`CLAUDE.md`** = 同階層の `AGENTS.md` への**シンボリックリンク**（実体は 1 つ。各サービスにもscope固有の組がある）。
-- **`.github/copilot-instructions.md`** = Copilot 向けポインタ。
-- 重複は持たせない（ルート規約はルートAGENTS、サービス固有規約は各サービスAGENTSが正）。詳細規約は**タスク別ロードガイド**から必要時のみ読む（progressive disclosure — 命令数を増やすほど遵守率は下がる）。
+## 1. 指示とスキルの単一ソース（Progressive Disclosure）
 
-## 完了の定義（最重要）
-**`pnpm check`**（lint + Knip dependency audit + typecheck + combined test）が緑＝完了。combined
-test は Worker/integration、React `test:web`、coverage、Approved UC/AC のE2E traceabilityを
-含む。エージェントはこの pass/fail を頼りに無人で回せる。`make check` でも可。
+- **`AGENTS.md`（ルート + 各 `services/<name>/AGENTS.md`）**: 全エージェント共通の正規指示書。エージェントは作業対象ディレクトリの階層に応じてルート規約とサービス固有規約を重ねて適用する。
+- **`CLAUDE.md`**: 同階層の `AGENTS.md` への**シンボリックリンク**（`scripts/check-agent-compat.sh` が実体重複やリンク切れを CI で拒否する）。
+- **`.github/copilot-instructions.md`**: GitHub Copilot 向けの要約ポインタ（詳細は `AGENTS.md` を参照させる）。
+- **`.agents/skills/*/SKILL.md`（`.claude/skills` は symlink）**: `check`、`new-service`、`design-select` などの手順型ワークフロー。通常時はフロントマターの `name` / `description` のみをコンテキストに載せ、該当タスク時のみ本文を展開することでコンテキスト汚染を防ぐ。
+- **バージョン番号の非記載原則**: README や指示書・ドキュメント本文にはツールやライブラリのバージョン番号を書かない（自動更新 PR と乖離するため）。バージョンは `mise.toml`、`package.json`、`pnpm-workspace.yaml`、`rust-toolchain.toml`、`versions.tf` を単一ソースとする。
 
-## デザインの品質をどう担保するか（2 層）
-1. **機構（決定論）**: 色・フォントは `packages/ui/src/theme.css` のトークン経由のみ。任意値・デフォルトパレットはレビューで拒否。
-2. **プロンプト（規約）**: `docs/frontend/DESIGN_RULE.md` — NEVER/INSTEAD 表（既知の「AI 顔」収束点を列挙）+ トークン計画→自己批評→実装の 2 パス強制。UI タスクでのみロード。
+## 2. 完了の定義（決定論的フィードバックループ）
 
-## ツール
-- **Cloudflare docs MCP**: Claude Code は `.mcp.json`、Codex は `.codex/config.toml` を読む（read-only）。最新の Workers/Wrangler 仕様を確認でき学習データの陳腐化を防ぐ。書き込み系 MCP は意図的に未同梱（必要なら各自のユーザー設定へローカル登録し、リポジトリにはコミットしない）。
-- **リポジトリ固有スキル**（`.agents/skills/`）: `check`、`new-service <name>`、`design-select`。Claude Code は `.claude/skills` の symlink から同じ実体を読む。
-- **toolchain ピン**: `mise.toml`（Node 22 / pnpm 11）。`mise install`。
-- **hooks**（`lefthook.yml`）: pre-commitにBiome+combined test、commit-msgにcommitlint、pre-pushにlint+dependency audit+typecheck+combined test。「必ず守らせたいこと」はプロンプトでなくhookに置く。
+**`pnpm check`**（= `make check`）が緑であることが完了の定義。
+- `lint`（Biome + Tauri 境界 AST 検査）
+- `deps:check`（Knip による未使用・未宣言・誤分類依存の検出）
+- `infra:check`（Terraform format / validate）
+- `typecheck`（`wrangler types` + 全 workspace の `tsc --noEmit`）
+- `test`（agent-compat、各種セキュリティ/デプロイ境界テスト、Worker/React Web カバレッジゲート、Approved UC/AC の E2E 追跡性検査）
 
-## ワークフロー（推奨ループ）
-1. **Issue**: `.github/ISSUE_TEMPLATE/agent-task.yml`（Goal / 受け入れ基準 / スコープ / DoD）。受け入れ基準がそのままテストになる。
-2. **Spec**: 挙動が変わるなら `specs/<service>/features/<NNN>-<slug>/spec.md`（1 ファイル、`docs/spec-workflow/SPEC_WORKFLOW.md`）。
-3. **TDD**: Worker/API、React、共有UIを問わずテスト先行（期待した理由でRedを確認）→ 実装 → `pnpm check` 緑。React service は `test`、`test:web`、`test:all` を使い分ける。
-4. **E2E traceability**: Approved `spec.md` の UC/AC は実 Playwright scenario に `@e2e-covers` で一意に対応付け、`pnpm run test:traceability` を通す。infrastructure-only で UC/AC がない文書は分母外。詳細は [`E2E_TRACEABILITY.md`](../testing/E2E_TRACEABILITY.md)。
-5. **PR**: Conventional Commits、US-ID 明記、CI（verify = agent compatibility + lint + dependency audit + typecheck + combined test）必須。e2e は手動トリガ（`workflow_dispatch`）またはローカルでオンデマンド。production deploy は protected `main` push + GitHub `production` environment に限定する。
-6. **依存更新**: [`dependency-management.md`](./dependency-management.md) に従い、Knipで不要/暗黙依存を検査する。Renovateは安全なdev依存だけ自動化し、catalogとmajorは人間レビュー。
+「必ず守らせたい制約」はプロンプトのお願いではなく、`scripts/check-*.mjs`・`lefthook.yml`・GitHub Actions `CI / verify` の決定論的ゲートとして実装する。
 
-## 並行開発（git worktree）
+## 3. デザイン品質の 2 層ガードレール
+
+1. **決定論的制約**: 色・フォント・角丸は `packages/ui/src/theme.css` のセマンティックトークンのみ。Tailwind デフォルト色や任意値クラスは禁止。
+2. **選択的ワークフロー**: UI タスク時のみ `docs/frontend/DESIGN_RULE.md` と `design-select` スキルをロードし、トークン計画（パス 1）→ ブラウザ上での HTML モック比較・人間選択 → React 実装（パス 2）の順に進める。
+
+## 4. MCP とツールチェーン
+
+- **Read-only Cloudflare Docs MCP**: `.mcp.json`（Claude Code / Cursor 等）と `.codex/config.toml`（Codex）に `cloudflare-docs` MCP を構成済み。最新仕様を一次情報で確認でき、学習データの陳腐化による当て推量を防ぐ。書き込み系 MCP は誤操作防止のためリポジトリに同梱しない。
+- **決定論的ツールチェーン**: `mise.toml` と `rust-toolchain.toml` でランタイムと CLI を固定（`mise install`）。
+
+## 5. 標準開発ループ
+
+1. **Issue**: `.github/ISSUE_TEMPLATE/agent-task.yml` で Goal / Service / Given-When-Then 受け入れ基準 / スコープを定義。
+2. **Spec (SDD)**: 挙動変更を伴う場合は `specs/<service>/features/<NNN>-<slug>/spec.md` を先に作成・承認（`docs/spec-workflow/SPEC_WORKFLOW.md`）。
+3. **Test-First (TDD)**: Worker・React Web・共有 UI いずれも先に期待どおり失敗するテスト（Red）を確認してから実装（Green → Refactor）。
+4. **E2E Traceability**: Approved `spec.md` の全 `UC-*` / `AC-*` を Playwright テストの `@e2e-covers` に 1:1 対応付け、`pnpm run test:traceability` を通す。
+5. **PR & CI**: Conventional Commits + US-ID 明記。本番 deploy と secret 反映は保護された `main` ブランチの GitHub Actions `production` environment のみから実行する。
+6. **依存関係の継続更新**: Dependabot（脆弱性アラート・セキュリティ更新・週次バージョン更新）と Renovate で監視し、すべて同じ `pnpm check` ゲートを通す。
+
+## 6. 並行開発（git worktree）
+
 ```sh
-make worktree/new name=agent-1     # ../<repo>-worktrees/agent-1 に作成 + install
+make worktree/new name=agent-1   # ../<repo>-worktrees/agent-1 を作成 + 依存導入
 make worktree/rm  name=agent-1
 ```
-`.wrangler/state`（ローカル D1/KV）は worktree ごとに隔離。dev ポートは `vite dev --port` で分ける。
 
-## 本番前の注意
-caller-specific な service-binding key・admin 専用 `JWT_PRIVATE_KEY`・admin/domain の `JWT_PUBLIC_KEY`・`AUTH_PEPPER` の secrets 設定が必須（未設定は fail close）。内部鍵は方向ごとに再利用しない。domain Worker に `JWT_PRIVATE_KEY` を設定しない。`AUTH_DEV_GRANT` と `AUTH_DEV_PRIVATE_KEY` は本番に設定しない（dev トークングラント無効化）。Tauri は `make dev/example_tauri_service/tauri` / `make build/example_tauri_service/tauri`、ブラウザ版は `make dev/example_service` を使う。`docs/howto/deploy.md` 参照。
+`.wrangler/state`（ローカル D1 / KV）は worktree ごとに分離されるため、複数エージェントを並列実行しても状態が衝突しない。
