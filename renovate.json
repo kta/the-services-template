@@ -12,39 +12,84 @@
   },
   "packageRules": [
     {
-      "description": "Auto-merge non-major devDependencies on green CI",
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "matchCurrentVersion": "!/^0\\./",
-      "groupName": "dev dependencies (non-major)",
-      "automerge": true
-    },
-    {
-      "description": "0.x releases may break on minor or patch updates",
-      "matchCurrentVersion": "/^0\\./",
+      "description": "Group all Frontend & Tauri packages into one PR",
+      "matchManagers": ["npm", "cargo"],
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "react-router",
+        "@types/react",
+        "@types/react-dom",
+        "vite",
+        "/^@vitejs\\//",
+        "@cloudflare/vite-plugin",
+        "tailwindcss",
+        "/^@tailwindcss\\//",
+        "/^@fontsource-variable\\//",
+        "/^@tauri-apps\\//",
+        "/^tauri/",
+        "reqwest",
+        "serde",
+        "serde_json",
+        "url",
+        "/keyring/"
+      ],
+      "groupName": "frontend",
       "automerge": false
     },
     {
-      "description": "Production deps: human review only",
-      "matchDepTypes": ["dependencies", "peerDependencies"],
+      "description": "Group all Backend Worker & DB packages into one PR",
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "hono",
+        "/^@hono\\//",
+        "zod",
+        "drizzle-orm",
+        "drizzle-kit",
+        "@cloudflare/workers-types"
+      ],
+      "groupName": "backend",
       "automerge": false
     },
     {
-      "description": "Keep packageManager and mise pnpm pins in one review",
-      "matchPackageNames": ["pnpm"],
-      "groupName": "pnpm toolchain",
+      "description": "Group all Infra, Runtime, Toolchain & GitHub Actions into one PR",
+      "matchManagers": ["github-actions", "terraform", "mise", "nvm", "rust"],
+      "groupName": "infra",
       "automerge": false
     },
     {
-      "description": "Never auto-merge majors",
-      "matchUpdateTypes": ["major"],
+      "description": "Include Wrangler and pnpm toolchain pins in the Infra group",
+      "matchPackageNames": ["wrangler", "pnpm", "node", "terraform"],
+      "groupName": "infra",
       "automerge": false
     },
     {
-      "description": "pnpm catalog loses dev/prod intent → group, human review",
-      "matchDepTypes": ["pnpm.catalog.default"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "pnpm catalog (non-major)",
+      "description": "Group all remaining Testing & Dev Tooling packages into one Other PR",
+      "matchManagers": ["npm"],
+      "excludePackageNames": [
+        "react",
+        "react-dom",
+        "react-router",
+        "@types/react",
+        "@types/react-dom",
+        "vite",
+        "/^@vitejs\\//",
+        "@cloudflare/vite-plugin",
+        "tailwindcss",
+        "/^@tailwindcss\\//",
+        "/^@fontsource-variable\\//",
+        "/^@tauri-apps\\//",
+        "hono",
+        "/^@hono\\//",
+        "zod",
+        "drizzle-orm",
+        "drizzle-kit",
+        "@cloudflare/workers-types",
+        "wrangler",
+        "pnpm",
+        "node"
+      ],
+      "groupName": "other",
       "automerge": false
     }
   ]

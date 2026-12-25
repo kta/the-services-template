@@ -70,7 +70,7 @@ test('production CI deploy is push-only on protected main', async () => {
   assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/)
   assert.match(
     workflow,
-    /name: Harden reviewed Node tool permissions[\s\S]*chmod go-w "\$node_path" "\$\(dirname "\$node_path"\)"[\s\S]*hashicorp\/setup-terraform@[0-9a-f]{40}[\s\S]*terraform_version:\s*1\.10\.5[\s\S]*name: Terraform format and validate/,
+    /name: Harden reviewed Node tool permissions[\s\S]*chmod go-w "\$node_path" "\$\(dirname "\$node_path"\)"[\s\S]*hashicorp\/setup-terraform@[0-9a-f]{40}[\s\S]*terraform_version:\s*1\.17\.3[\s\S]*name: Terraform format and validate/,
   )
   assert.match(workflow, /name: Terraform format and validate[\s\S]*run: pnpm run infra:check/)
   assert.match(
@@ -125,7 +125,7 @@ test('production CI deploy is push-only on protected main', async () => {
 test('production write entry points are CI-only and cannot be reached through Make/package lifecycle', async () => {
   assert.match(
     await readFile(join(root, 'rust-toolchain.toml'), 'utf8'),
-    /channel = "1\.88\.0"[\s\S]*components = \["rustfmt", "clippy"\]/,
+    /channel = "1\.101\.0"[\s\S]*components = \["rustfmt", "clippy"\]/,
   )
   const makefile = await readFile(join(root, 'Makefile'), 'utf8')
   assert.match(makefile, /^lint:\n\tpnpm run lint$/m)
@@ -367,7 +367,7 @@ test('manual artifact workflows do not receive Cloudflare credentials', async ()
     )
     assert.match(workflow, /ANDROID_PLATFORM_API:\s*35/)
     assert.match(workflow, /ANDROID_NDK_VERSION:\s*27\.2\.12479018/)
-    assert.match(workflow, /XCODEGEN_VERSION:\s*2\.46\.0/)
+    assert.match(workflow, /XCODEGEN_VERSION:\s*2\.49\.1/)
     assert.doesNotMatch(workflow, /sort -V\s*\|\s*tail -1/)
     assert.doesNotMatch(workflow, /(?:build:tauri|tauri\s+(?:build|ios|android))/)
   }

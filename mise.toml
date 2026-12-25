@@ -2,6 +2,6 @@
 # (corepack — which used to activate `packageManager` — was removed from Node
 # 25+, so .nvmrc + corepack is no longer enough.) Install mise, then `mise install`.
 [tools]
-node = "22"
-pnpm = "11.22.0"
-terraform = "1.10.5"
+node = "26"
+pnpm = "12.31.0"
+terraform = "1.17.3"

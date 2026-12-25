@@ -16,19 +16,19 @@ const PROTECTED_MAIN_PUSH =
 const PROTECTED_MAIN_DISPATCH =
   "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true"
 const NATIVE_PLATFORM_PINS = {
-  NODE_VERSION: 22,
+  NODE_VERSION: 26,
   ANDROID_PLATFORM_API: 35,
   ANDROID_NDK_VERSION: '27.2.12479018',
-  XCODEGEN_VERSION: '2.46.0',
+  XCODEGEN_VERSION: '2.49.1',
 }
 const GITHUB_EXPRESSION = '$' + '{{'
 const TRUSTED_NATIVE_NODE = `${GITHUB_EXPRESSION} steps.trusted-node.outputs.path }}`
 const CHECKOUT_ACTION = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-const PNPM_ACTION = 'pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86'
-const NODE_ACTION = 'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020'
-const JAVA_ACTION = 'actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3'
-const ANDROID_ACTION = 'android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407'
-const UPLOAD_ACTION = 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
+const PNPM_ACTION = 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115'
+const NODE_ACTION = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
+const JAVA_ACTION = 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
+const ANDROID_ACTION = 'android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd'
+const UPLOAD_ACTION = 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
 const CAPTURE_TRUSTED_NODE_RUN = `set -euo pipefail
 node_path="$(node -p 'require("node:fs").realpathSync(process.execPath)')"
 case "$node_path" in
@@ -275,7 +275,7 @@ function reviewedNativeJobs(directory) {
   }
   const rust = {
     name: 'Check pinned Rust toolchain',
-    run: `test "$(rustc --version | awk '{print $2}')" = "1.88.0"`,
+    run: `test "$(rustc --version | awk '{print $2}')" = "1.101.0"`,
   }
   const androidPrerequisites = {
     name: 'Install Android SDK prerequisites',

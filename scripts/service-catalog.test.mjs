@@ -102,14 +102,14 @@ function validNativeWorkflow(service) {
   return `name: ${service.directory} native artifacts
 on:\n  workflow_dispatch: {}
 permissions:\n  contents: read
-env:\n  NODE_VERSION: 22\n  ANDROID_PLATFORM_API: 35\n  ANDROID_NDK_VERSION: 27.2.12479018\n  XCODEGEN_VERSION: 2.46.0
+env:\n  NODE_VERSION: 26\n  ANDROID_PLATFORM_API: 35\n  ANDROID_NDK_VERSION: 27.2.12479018\n  XCODEGEN_VERSION: 2.49.1
 jobs:\n  macos-universal:\n    name: ${service.directory} macOS universal app bundle\n    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true\n    runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: \${{ env.NODE_VERSION }}
           cache: pnpm
@@ -132,7 +132,7 @@ jobs:\n  macos-universal:\n    name: ${service.directory} macOS universal app bu
       - name: Check native security boundary
         run: ${trustedNode} scripts/native-workflow.mjs ${service.directory} boundary
       - name: Check pinned Rust toolchain
-        run: test "$(rustc --version | awk '{print $2}')" = "1.88.0"
+        run: test "$(rustc --version | awk '{print $2}')" = "1.101.0"
       - name: Check unsigned desktop release boundary
         run: ${trustedNode} scripts/native-workflow.mjs ${service.directory} check-release
       - name: Install universal Rust targets
@@ -145,7 +145,7 @@ jobs:\n  macos-universal:\n    name: ${service.directory} macOS universal app bu
         run: ${trustedNode} scripts/native-workflow.mjs ${service.directory} build-macos
       - name: Scan macOS artifact for secrets
         run: ${trustedNode} scripts/native-workflow.mjs ${service.directory} verify-macos
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${artifactPrefix}-macos-universal-debug
           path: services/${service.directory}/src-tauri/target/universal-apple-darwin/debug/bundle/macos/*.app

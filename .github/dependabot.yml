@@ -1,0 +1,181 @@
+version: 2
+updates:
+  # Node / pnpm workspace (root + all packages/* + all services/*)
+  # Grouped into 1 PR each for Frontend, Backend, Infra, and Other.
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /packages/*
+      - /services/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      frontend:
+        applies-to: version-updates
+        patterns:
+          - "react"
+          - "react-dom"
+          - "react-router"
+          - "@types/react"
+          - "@types/react-dom"
+          - "vite"
+          - "@vitejs/*"
+          - "@cloudflare/vite-plugin"
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "@fontsource-variable/*"
+          - "@tauri-apps/*"
+      frontend-security:
+        applies-to: security-updates
+        patterns:
+          - "react"
+          - "react-dom"
+          - "react-router"
+          - "@types/react"
+          - "@types/react-dom"
+          - "vite"
+          - "@vitejs/*"
+          - "@cloudflare/vite-plugin"
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "@fontsource-variable/*"
+          - "@tauri-apps/*"
+      backend:
+        applies-to: version-updates
+        patterns:
+          - "hono"
+          - "@hono/*"
+          - "zod"
+          - "drizzle-orm"
+          - "drizzle-kit"
+          - "@cloudflare/workers-types"
+      backend-security:
+        applies-to: security-updates
+        patterns:
+          - "hono"
+          - "@hono/*"
+          - "zod"
+          - "drizzle-orm"
+          - "drizzle-kit"
+          - "@cloudflare/workers-types"
+      infra-npm:
+        applies-to: version-updates
+        patterns:
+          - "wrangler"
+      infra-npm-security:
+        applies-to: security-updates
+        patterns:
+          - "wrangler"
+      other:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "react"
+          - "react-dom"
+          - "react-router"
+          - "@types/react"
+          - "@types/react-dom"
+          - "vite"
+          - "@vitejs/*"
+          - "@cloudflare/vite-plugin"
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "@fontsource-variable/*"
+          - "@tauri-apps/*"
+          - "hono"
+          - "@hono/*"
+          - "zod"
+          - "drizzle-orm"
+          - "drizzle-kit"
+          - "@cloudflare/workers-types"
+          - "wrangler"
+      other-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "react"
+          - "react-dom"
+          - "react-router"
+          - "@types/react"
+          - "@types/react-dom"
+          - "vite"
+          - "@vitejs/*"
+          - "@cloudflare/vite-plugin"
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "@fontsource-variable/*"
+          - "@tauri-apps/*"
+          - "hono"
+          - "@hono/*"
+          - "zod"
+          - "drizzle-orm"
+          - "drizzle-kit"
+          - "@cloudflare/workers-types"
+          - "wrangler"
+
+  # Frontend / Native Tauri Rust crates (both Tauri shells bundled into 1 PR)
+  - package-ecosystem: cargo
+    directories:
+      - /services/admin/src-tauri
+      - /services/example_tauri_service/src-tauri
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      frontend-tauri-rust:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      frontend-tauri-rust-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # Infra: Terraform providers
+  - package-ecosystem: terraform
+    directory: /infra/terraform/cloudflare
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      infra-terraform:
+        patterns:
+          - "*"
+
+  # Infra: GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      infra-github-actions:
+        patterns:
+          - "*"
