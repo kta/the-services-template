@@ -1,9 +1,13 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 import { JWT_TEST_PRIVATE_KEY, JWT_TEST_PUBLIC_KEY } from '../../packages/shared/test/jwt-keys'
 import { fixtureSecret } from './e2e/fixture-secret'
 
 export const E2E_FIXTURE_CONTROL_TOKEN = fixtureSecret('E2E_FIXTURE_CONTROL_TOKEN', process.env)
 export const E2E_FIXTURE_INTERNAL_KEY = fixtureSecret('E2E_FIXTURE_INTERNAL_KEY', process.env)
+const E2E_DEV_REGISTRY_PATH = mkdtempSync(join(tmpdir(), 'e2e-example-tauri-registry-'))
 
 function withDisposableState(command: string): string {
   return `E2E_STATE_PATH="$(mktemp -d)" && export E2E_STATE_PATH && trap 'rm -rf "$E2E_STATE_PATH"' EXIT && ${command}`
@@ -25,6 +29,9 @@ export default defineConfig({
       command: withDisposableState(
         `pnpm exec wrangler dev -c e2e/notifier-failure.wrangler.jsonc --local --port 8789 --persist-to "$E2E_STATE_PATH" --var E2E_FIXTURE_CONTROL_TOKEN:${E2E_FIXTURE_CONTROL_TOKEN} --var E2E_FIXTURE_INTERNAL_KEY:${E2E_FIXTURE_INTERNAL_KEY}`,
       ),
+      env: {
+        WRANGLER_REGISTRY_PATH: E2E_DEV_REGISTRY_PATH,
+      },
       url: 'http://localhost:8789/health',
       name: 'Notifier failure fixture',
       reuseExistingServer: false,
@@ -42,6 +49,7 @@ export default defineConfig({
         ADMIN_TO_EXAMPLE_TAURI_SERVICE_KEY: 'e2e-admin-to-example-tauri-service-key',
         DOMAIN_TO_NOTIFIER_KEY: E2E_FIXTURE_INTERNAL_KEY,
         JWT_PUBLIC_KEY: JWT_TEST_PUBLIC_KEY,
+        CLOUDFLARE_DEV_REGISTRY_PATH: E2E_DEV_REGISTRY_PATH,
       },
       url: 'http://localhost:4175',
       name: 'Example Tauri service',

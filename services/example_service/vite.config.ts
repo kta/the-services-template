@@ -32,6 +32,7 @@ export default defineConfig({
                 ...config.worker.env,
                 // E2E builds use test-only credentials without changing the
                 // production wrangler.jsonc / cloudflare.config.ts secret boundary.
+                APP_ENV: { type: 'text', value: 'development' },
                 AUTH_DEV_GRANT: { type: 'text', value: 'true' },
                 AUTH_DEV_PRIVATE_KEY: { type: 'secret' },
               },
