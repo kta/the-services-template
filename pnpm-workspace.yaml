@@ -15,7 +15,7 @@ minimumReleaseAgeExclude:
   - '@biomejs/cli-linux-x64@2.5.10'
   - '@biomejs/cli-win32-arm64@2.5.10'
   - '@biomejs/cli-win32-x64@2.5.10'
-  - '@cloudflare/workers-types@5.20260822.1'
+  - '@cloudflare/workers-types@5.20260822.1 || 5.20261223.1'
   - '@testing-library/user-event@14.6.6'
 
 # Postinstall scripts are opt-in. Keep this allowlist minimal and auditable.
@@ -27,18 +27,23 @@ allowBuilds:
   sharp: true
   workerd: true
 
+# Security override (GHSA-67mh-4wv8-2f99): drizzle-kit@0.31.11 transitively
+# pulls @esbuild-kit/core-utils -> esbuild@0.18.20 (vulnerable <=0.24.2).
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.28.2
+
 # Single source of version truth (referenced as "catalog:" in package.json).
 catalog:
   typescript: ^7.0.2
 
   # Backend (Hono Workers)
-  hono: ^4.13.3
-  '@hono/zod-validator': ^0.9.0
-  zod: ^4.4.3
-  drizzle-orm: ^0.45.2
-  drizzle-kit: ^0.31.10
+  hono: ^5.0.5
+  '@hono/zod-validator': ^0.9.2
+  zod: ^4.6.7
+  drizzle-orm: ^0.45.4
+  drizzle-kit: ^0.31.11
   wrangler: ^4.177.0
-  '@cloudflare/workers-types': ^5.20260822.1
+  '@cloudflare/workers-types': ^5.20261223.1
 
   # Testing
   vitest: ^4.1.11
