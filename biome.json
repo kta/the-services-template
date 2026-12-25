@@ -5,6 +5,7 @@
     "includes": [
       "**",
       "!**/dist",
+      "!**/.cloudflare",
       "!**/.wrangler",
       "!**/migrations",
       "!**/worker-configuration.d.ts",

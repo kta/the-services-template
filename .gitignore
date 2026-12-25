@@ -8,6 +8,7 @@ production-worker-bundles.tar.gz
 production-bootstrap-worker-bundles.tar.gz
 
 # Cloudflare / Wrangler
+.cloudflare/
 .wrangler/
 .dev.vars
 .dev.vars.*
