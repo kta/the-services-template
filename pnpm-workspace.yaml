@@ -46,7 +46,7 @@ catalog:
   '@vitejs/plugin-react': ^6.4.0
   # @cloudflare/vite-plugin v2 drops wrangler.jsonc in favor of cloudflare.config.ts.
   # Stay on the latest 1.x line until the repository migrates from wrangler.jsonc.
-  '@cloudflare/vite-plugin': ^1.72.4
+  '@cloudflare/vite-plugin': ^2.2.2
   tailwindcss: ^4.3.5
   '@tailwindcss/vite': ^4.3.5
   react: ^19.3.1
