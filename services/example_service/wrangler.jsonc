@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "example-service",
   "main": "src/worker/index.ts",
-  "compatibility_date": "2026-06-25",
+  "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
   // One Worker serves both the SPA (static assets) and the API. Only /api/*
   // reaches the Worker script; every other path is served as an asset (with

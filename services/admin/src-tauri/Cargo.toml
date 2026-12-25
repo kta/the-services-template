@@ -4,7 +4,7 @@ version = "0.0.0"
 description = "Admin native shell"
 authors = ["the-services-template"]
 edition = "2021"
-rust-version = "1.88.0"
+rust-version = "1.101.0"
 build = "build.rs"
 
 [lib]

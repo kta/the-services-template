@@ -125,7 +125,7 @@ test('production CI deploy is push-only on protected main', async () => {
 test('production write entry points are CI-only and cannot be reached through Make/package lifecycle', async () => {
   assert.match(
     await readFile(join(root, 'rust-toolchain.toml'), 'utf8'),
-    /channel = "1\.88\.0"[\s\S]*components = \["rustfmt", "clippy"\]/,
+    /channel = "1\.101\.0"[\s\S]*components = \["rustfmt", "clippy"\]/,
   )
   const makefile = await readFile(join(root, 'Makefile'), 'utf8')
   assert.match(makefile, /^lint:\n\tpnpm run lint$/m)
@@ -367,7 +367,7 @@ test('manual artifact workflows do not receive Cloudflare credentials', async ()
     )
     assert.match(workflow, /ANDROID_PLATFORM_API:\s*35/)
     assert.match(workflow, /ANDROID_NDK_VERSION:\s*27\.2\.12479018/)
-    assert.match(workflow, /XCODEGEN_VERSION:\s*2\.46\.0/)
+    assert.match(workflow, /XCODEGEN_VERSION:\s*2\.49\.1/)
     assert.doesNotMatch(workflow, /sort -V\s*\|\s*tail -1/)
     assert.doesNotMatch(workflow, /(?:build:tauri|tauri\s+(?:build|ios|android))/)
   }

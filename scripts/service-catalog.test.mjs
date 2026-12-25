@@ -102,7 +102,7 @@ function validNativeWorkflow(service) {
   return `name: ${service.directory} native artifacts
 on:\n  workflow_dispatch: {}
 permissions:\n  contents: read
-env:\n  NODE_VERSION: 22\n  ANDROID_PLATFORM_API: 35\n  ANDROID_NDK_VERSION: 27.2.12479018\n  XCODEGEN_VERSION: 2.46.0
+env:\n  NODE_VERSION: 26\n  ANDROID_PLATFORM_API: 35\n  ANDROID_NDK_VERSION: 27.2.12479018\n  XCODEGEN_VERSION: 2.49.1
 jobs:\n  macos-universal:\n    name: ${service.directory} macOS universal app bundle\n    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true\n    runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -132,7 +132,7 @@ jobs:\n  macos-universal:\n    name: ${service.directory} macOS universal app bu
       - name: Check native security boundary
         run: ${trustedNode} scripts/native-workflow.mjs ${service.directory} boundary
       - name: Check pinned Rust toolchain
-        run: test "$(rustc --version | awk '{print $2}')" = "1.88.0"
+        run: test "$(rustc --version | awk '{print $2}')" = "1.101.0"
       - name: Check unsigned desktop release boundary
         run: ${trustedNode} scripts/native-workflow.mjs ${service.directory} check-release
       - name: Install universal Rust targets

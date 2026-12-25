@@ -16,10 +16,10 @@ const PROTECTED_MAIN_PUSH =
 const PROTECTED_MAIN_DISPATCH =
   "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true"
 const NATIVE_PLATFORM_PINS = {
-  NODE_VERSION: 22,
+  NODE_VERSION: 26,
   ANDROID_PLATFORM_API: 35,
   ANDROID_NDK_VERSION: '27.2.12479018',
-  XCODEGEN_VERSION: '2.46.0',
+  XCODEGEN_VERSION: '2.49.1',
 }
 const GITHUB_EXPRESSION = '$' + '{{'
 const TRUSTED_NATIVE_NODE = `${GITHUB_EXPRESSION} steps.trusted-node.outputs.path }}`
@@ -275,7 +275,7 @@ function reviewedNativeJobs(directory) {
   }
   const rust = {
     name: 'Check pinned Rust toolchain',
-    run: `test "$(rustc --version | awk '{print $2}')" = "1.88.0"`,
+    run: `test "$(rustc --version | awk '{print $2}')" = "1.101.0"`,
   }
   const androidPrerequisites = {
     name: 'Install Android SDK prerequisites',
