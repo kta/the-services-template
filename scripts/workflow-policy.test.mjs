@@ -263,8 +263,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: \${{ env.NODE_VERSION }}
           cache: pnpm
@@ -300,7 +300,7 @@ jobs:
         run: ${trustedNativeNode} scripts/native-workflow.mjs booking build-macos
       - name: Scan macOS artifact for secrets
         run: ${trustedNativeNode} scripts/native-workflow.mjs booking verify-macos
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: booking-macos-universal-debug
           path: services/booking/src-tauri/target/universal-apple-darwin/debug/bundle/macos/*.app

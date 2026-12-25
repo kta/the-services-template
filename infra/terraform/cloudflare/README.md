@@ -1,15 +1,15 @@
 # Terraform — Cloudflare substrate
 
-`cloudflare/cloudflare ~> 5`. Provisions the **stateful** resources (D1, KV, R2).
+Provisions the **stateful** Cloudflare resources (D1, KV, R2) according to the provider constraint in `versions.tf`.
 Worker **code + bindings** are deployed by Wrangler — Terraform and Wrangler each
 own a resource exactly once to avoid drift. **No Queues**: they are available on
 the free plan (since 2026-02), but this template deliberately does not use them —
 notifications go through the notifier's sync send API instead (see `main.tf` and
 `docs/howto/notifications.md`).
 
-Use the repository-pinned Terraform **1.10.5 or newer within the 1.x major**:
-`mise install` reads the version from the repository `mise.toml`. The S3 backend
-uses `use_lockfile`, which is unavailable on older Terraform releases.
+Use the repository-pinned Terraform version from `mise.toml` (satisfying `required_version` in `versions.tf`):
+`mise install` reads the exact version automatically. The S3 backend
+uses `use_lockfile`, which requires a modern Terraform release.
 
 ## Division of responsibility
 | Owner | Resources |

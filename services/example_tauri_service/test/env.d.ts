@@ -1,4 +1,4 @@
-import type { D1Migration } from '@cloudflare/vitest-pool-workers'
+import type { D1Migration } from '@cloudflare/vitest-plugin'
 
 // Augment the test env with the migrations binding injected in vitest.config.ts.
 declare global {

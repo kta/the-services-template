@@ -8,13 +8,13 @@ on:
       - 'services/*/AGENTS.md'
       - 'services/*/CLAUDE.md'
       - '.agents/**'
-      - '.claude/skills'
-      - '.claude/skills/**'
+      - '.claude/**'
       - '.codex/**'
-      - '.codex-plugin/**'
-      - 'skills/**'
+      - '.mcp.json'
+      - '.github/copilot-instructions.md'
       - 'scripts/check-agent-compat.sh'
-      - 'scripts/validate-skills.sh'
+      - 'scripts/check-agent-compat.test.mjs'
+      - 'scripts/check-new-service-skill.mjs'
       - '.github/workflows/agent-compat.yml'
   push:
     branches: [main]
@@ -24,13 +24,13 @@ on:
       - 'services/*/AGENTS.md'
       - 'services/*/CLAUDE.md'
       - '.agents/**'
-      - '.claude/skills'
-      - '.claude/skills/**'
+      - '.claude/**'
       - '.codex/**'
-      - '.codex-plugin/**'
-      - 'skills/**'
+      - '.mcp.json'
+      - '.github/copilot-instructions.md'
       - 'scripts/check-agent-compat.sh'
-      - 'scripts/validate-skills.sh'
+      - 'scripts/check-agent-compat.test.mjs'
+      - 'scripts/check-new-service-skill.mjs'
       - '.github/workflows/agent-compat.yml'
 
 permissions:
@@ -44,9 +44,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify shared agent instructions and skills
-        run: scripts/check-agent-compat.sh
-      - name: Validate skill metadata and links
-        run: |
-          if [[ -x scripts/validate-skills.sh ]]; then
-            scripts/validate-skills.sh
-          fi
+        run: bash scripts/check-agent-compat.sh
+      - name: Run agent compatibility unit tests
+        run: node --test scripts/check-agent-compat.test.mjs

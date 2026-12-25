@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import * as ts from 'typescript/unstable/ast'
-import { API as TypeScriptAPI } from 'typescript/unstable/sync'
+import * as ts from 'typescript/ast'
+import { API as TypeScriptAPI } from 'typescript/sync'
 import { orchestrateDomainSyncIdentities as orchestrateAdminDomainSyncIdentities } from '../services/admin/src/worker/domain-sync-orchestration.mjs'
 import { parseJsonc, productionDomainIdentity } from './check-production-config.mjs'
 import { parseGithubWorkflow } from './workflow-policy.mjs'
@@ -628,7 +628,7 @@ export async function validateAdminDomainOrchestrationFiles(root) {
   }
   const violations = []
   const typeScriptApi = new TypeScriptAPI({ cwd: root })
-  const snapshot = typeScriptApi.updateSnapshot({ openFiles: Object.values(paths) })
+  const snapshot = typeScriptApi.createSnapshot({ openFiles: Object.values(paths) })
   try {
     const sourceFile = (path) => {
       const project = snapshot.getDefaultProjectForFile(path) ?? snapshot.getProjects()[0]
@@ -881,9 +881,9 @@ function runDigest(step) {
 }
 
 const CHECKOUT_ACTION = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-const PNPM_ACTION = 'pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86'
-const NODE_ACTION = 'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020'
-const DOWNLOAD_ACTION = 'actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131'
+const PNPM_ACTION = 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115'
+const NODE_ACTION = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
+const DOWNLOAD_ACTION = 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
 const TRUSTED_PATH = `${GITHUB_EXPRESSION} steps.trusted-tools.outputs.path }}`
 const REVIEWED_ACCOUNT = `${GITHUB_EXPRESSION} steps.reviewed-resources.outputs.account_id }}`
 
@@ -951,7 +951,7 @@ function reviewedCredentialedStepProfile(workflowPath, step) {
   if (
     exactNamedRunStep(step, {
       name: 'Verify locked Wrangler before production credentials',
-      run: 'test "$($PNPM --config.offline=true exec wrangler --version)" = "4.125.0"',
+      run: 'test "$($PNPM --config.offline=true exec wrangler --version)" = "4.177.0"',
       fields: ['name', 'env', 'working-directory', 'run'],
       cwd: 'services/admin',
       env: { PNPM: TRUSTED_PNPM },

@@ -4,16 +4,16 @@
 
 ## 3層
 - **Unit**: 純ロジック / Zod 契約（`test/*.contract.test.ts` 等）。
-- **Integration**: `@cloudflare/vitest-pool-workers` で workerd 上の**実 D1・実バインディング**に対して（`services/<name>/test/*.integration.test.ts`）。`SELF.fetch` で Worker を叩く。テナント分離（org A のデータが org B に見えない）を必ず 1 本入れる。
+- **Integration**: `@cloudflare/vitest-plugin` で workerd 上の**実 D1・実バインディング**に対して（`services/<name>/test/*.integration.test.ts`）。`SELF.fetch` で Worker を叩く。テナント分離（org A のデータが org B に見えない）を必ず 1 本入れる。
 - **E2E**: Playwright（`services/<name>/e2e/`）。`vite preview` は**実 Worker を workerd で動かす**ため、同一オリジンの /api も生きている — シェル描画だけでなく主要フロー（サインイン→作成→一覧）まで検証する。
 
-## vitest-pool-workers（重要）
+## @cloudflare/vitest-plugin（重要）
 - 設定は `vitest.config.ts`: `cloudflareTest({ wrangler: { configPath }, miniflare: { bindings } })`（Vite プラグイン形式。旧 `defineWorkersConfig` ではない）。
 - `test.include` は `['test/**/*.test.ts']` に絞る（**e2e/ の Playwright spec を vitest に拾わせない**）。
 - D1 マイグレーション: `readD1Migrations('./migrations')` をバインディングで注入 → `test/setup.ts` で `applyD1Migrations(env.DB, env.TEST_MIGRATIONS)`。
 - 他 Worker への service binding はテストではスタブ: `miniflare.serviceBindings` に関数を渡し、`vi.spyOn(env.X, 'fetch')` で呼び出しを検証。
 - **カバレッジは Istanbul**（Workers プールでは V8 不可）。`provider: 'istanbul'`、`coverage.thresholds` がゲート。
-- 型: tsconfig の `types` に `@cloudflare/vitest-pool-workers/types`。テスト用 env 追加は `Cloudflare.Env` を augment（`test/env.d.ts`）。
+- 型: tsconfig の `types` に `@cloudflare/vitest-plugin/types`。テスト用 env 追加は `Cloudflare.Env` を augment（`test/env.d.ts`）。
 
 ## どこを手厚く書くか（テストの厚み）
 
@@ -68,5 +68,5 @@ Playwright scenario の直前に `@e2e-covers` を置く。詳細と現行の対
 
 `--no-verify` / `LEFTHOOK=0` は緊急時の一回限りとし、常用しない。e2e は UI 変更時にローカルで実行し、CI は手動トリガ（`workflow_dispatch`）のオンデマンド実行のみ — PR / main マージのゲートではない。
 
-## テストデータの注意（vitest-pool-workers）
+## テストデータの注意（@cloudflare/vitest-plugin）
 このテンプレートは **D1 / KV の状態がテストファイル内で共有される**（テストごとに巻き戻らない）。org id・email・通知 id は `crypto.randomUUID()` で**毎回ユニークに**作る。固定値を使い回すと「2 件目以降だけ 409」のような順序依存の失敗になる。

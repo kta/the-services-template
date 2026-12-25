@@ -1,58 +1,56 @@
-# notifier エージェント指示
+# notifier — サービス固有エージェント指示
 
-このファイルはルート `AGENTS.md` を継承し、notifier固有の配信保証とsecret境界を追加する。
+ルート [`AGENTS.md`](../../AGENTS.md) を継承し、`@app/notifier` 固有の配信保証・caller 認可・secret 境界を定義する。
 
-## 役割と非目標
+## 役割とスコープ
 
-notifierは内部限定の同期通知Workerである。`POST /api/internal/send` を受け、KV `DEDUPE` とResend idempotency keyで24時間のbest-effort重複抑止を行う。Queue、永続outbox、exactly-once deliveryは提供しない。送信手段未設定時はfail closeして502へつながる失敗を返し、成功を偽装しない。
+`notifier` は UI や D1 を持たない**内部専用の同期通知 Worker**（Hono + KV `DEDUPE` + Resend）である。
+- `POST /api/internal/send` を service binding 経由で受け、KV（TTL 24 時間）と Resend `Idempotency-Key` による best-effort 重複抑止を行う。
+- Queue・永続 outbox・exactly-once 配信は提供しない（Queues の導入は人間承認が必要なアーキテクチャ変更）。
+- 送信プロバイダ未設定時は成功を偽装せず **502 で fail close** する。
 
-## 構成と入口
+## 主要ファイルと責務
 
-| 場所 | 責務 |
+| パス | 責務 |
 |---|---|
-| `src/index.ts` | Hono内部API、internal auth、dedupe、HTTP status |
-| `src/senders.ts` | job formatting、Resend sender、明示的dev log sender |
-| `test/notifier.integration.test.ts` | API、KV、sender failure |
-| `test/dedupe.time.test.ts` | TTLと時刻境界 |
-| `test/senders.test.ts` | message formatting、from、idempotency header |
-| `wrangler.jsonc` | DEDUPE KVと非secret MAIL_FROM |
-| `vitest.config.ts` | workerd test bindingsとcoverage gate |
+| `src/index.ts` | Hono 内部 API、caller 別内部認証、通知種別 allowlist、KV 重複抑止、HTTP ステータス制御 |
+| `src/senders.ts` | メール文面フォーマット、Resend 送信アダプタ、明示的ローカル用 `LogSender` |
+| `test/notifier.integration.test.ts` | 内部認証、caller 境界、KV 連携、プロバイダ障害時の結合テスト |
+| `test/dedupe.time.test.ts` | 24 時間 TTL と時刻境界テスト |
+| `test/senders.test.ts` | テンプレート整形、送信元アドレス、idempotency ヘッダ検証 |
+| `wrangler.jsonc` | `DEDUPE` KV バインディングと非機密 `MAIL_FROM` |
 
-## 非交渉ルール
+## 非交渉の境界
 
-- endpoint は `x-internal-caller`（`admin` / `domain` / `ops`）と `x-internal-key` を組み合わせ、caller 固有の `ADMIN_TO_NOTIFIER_KEY` / `DOMAIN_TO_NOTIFIER_KEY` / `OPS_TO_NOTIFIER_KEY` と照合する。鍵は 32 bytes 以上、未設定、誤値、別方向の鍵、外部呼び出しを fail close する。
-- caller ごとの通知 type allowlist を維持する（admin: `user.invited` / `ops.sync_drift`、domain: `item.created`、ops: `ops.*`）。鍵を知っていても別 caller の通知を送れないことをテストする。
-- request bodyは `packages/contracts` の `NotificationJob` を `zValidator` で検証する。独自の手書きpayload typeを作らない。
-- `RESEND_API_KEY` と caller-specific な内部鍵は secret であり、vars、log、response、fixture へ実値を書かない。
-- `MAIL_DEV_LOG=true` は明示的なdev動作だけに使う。本番でsender未設定をLogSenderへ暗黙fallbackしない。
-- dedupe keyは`x-internal-caller:job.id`から決定し、TTL 24時間を維持する。KV failure時は送信を試みるbest-effort設計であり、exactly-onceと表現しない。
-- Resendへの送信には同じidempotency keyを渡す。非2xxを成功扱いしない。
-- KV記録のタイミング、送信失敗時のkey有無、同一job再送の挙動を変更する場合は通知設計の承認を得る。
-- email本文やlogへtoken/payload全体を不用意に出さない。招待URLなど既存仕様で必要な値だけをformatする。
-- Queueを追加しない。導入はルート規約どおり人間承認が必要なarchitecture変更。
+- **Caller 別の鍵分離と通知種別 Allowlist**:
+  - `x-internal-caller`（`admin` / `domain` / `ops`）と `x-internal-key` の組を、それぞれ固有の `ADMIN_TO_NOTIFIER_KEY` / `DOMAIN_TO_NOTIFIER_KEY` / `OPS_TO_NOTIFIER_KEY`（32 bytes 以上）と照合する。未設定・不一致・別 caller の鍵はすべて fail close する。
+  - Caller ごとの送信可能 `type` を厳格に制限する（`admin`: `user.invited` / `ops.sync_drift`、`domain`: `item.created`、`ops`: `ops.*`）。
+- **Zod 契約と機密保護**:
+  - リクエスト検証は `packages/contracts` の `NotificationJob` + `zValidator` を単一ソースとする。
+  - `RESEND_API_KEY` と内部鍵は secret とし、ログ・レスポンス・メール本文に不要なトークンや生ペイロードを出力しない。
+  - `MAIL_DEV_LOG=true` はローカル開発の明示指定時のみ有効とし、本番の未設定時に暗黙フォールバックさせない。
+- **冪等性とエラー処理**:
+  - Dedupe キーは `<caller>:<job.id>` から決定論的に生成し、Resend API にも同一キーを渡す。Resend の非 2xx 応答は失敗として扱う。
+  - KV 読み書き障害時は送信を試みる best-effort 経路とし、ログ・レスポンス・キー状態をテストで固定する。
 
 ## コマンド
 
 ```sh
-pnpm --filter @app/notifier dev
-pnpm --filter @app/notifier build
-pnpm --filter @app/notifier typecheck
-pnpm --filter @app/notifier test
-pnpm --filter @app/notifier cf-typegen
+make dev/notifier                      # ローカル起動
+pnpm --filter @app/notifier test       # Worker 単体・結合テスト (4指標すべて 80% 以上)
+pnpm --filter @app/notifier typecheck  # wrangler types + tsc
+pnpm --filter @app/notifier build      # dry-run バンドル検証
+pnpm --filter @app/notifier cf-typegen # Worker 型再生成
 ```
 
-notifierはSPA、D1、Playwright e2eを持たない。存在しないdb/e2e commandを追加前提にしない。
+（※SPA・D1・Playwright E2E は持たない。）
 
-## 必須テスト
+## 変更別の必須テスト
 
-- auth/validation: internal keyなし・誤値、invalid body、unknown notification typeをintegrationで検証する。
-- sender: 2xx、非2xx、MAIL_FROM default/override、idempotency header、全notification typeの非空subject/bodyを検証する。
-- dedupe: TTL直前・ちょうど・直後、重複、KV get/put failure、sender failure後の状態を固定時刻または明示bindingで検証する。
-- fallback: best-effortで握りつぶすKV障害は、送信試行、log/response、dedupe keyの有無までassertする。
-- contract追加: `packages/contracts/src/notification.ts` を先に更新し、全type表へケースを追加する。
+- **認証・契約変更**: `packages/contracts/src/notification.ts` を先に更新し、鍵欠落/不一致・別 caller 越境・未知 `type`・全 `type` の非空 subject/body を検証。
+- **重複抑止・TTL**: `test/dedupe.time.test.ts` で固定時刻注入により TTL 直前・ちょうど・直後および送信失敗後の再送可否を検証。
+- **KV / 送信障害**: KV get/put 失敗や Resend 非 2xx 時のステータス・ログ・冪等キー有無を assert。
 
-## 文書と完了
+## 完了条件と同期対象ドキュメント
 
-配信保証、TTL、sender、secret、binding、statusが変われば `docs/howto/notifications.md`、CODEMAP、deploy checklistを同時更新する。package commandやlocal bindingが変わればこのファイルも更新する。
-
-完了前にnotifier test/typecheck/build、生成型、ルート `pnpm check` をgreenにする。実Resend APIへの送信とdeployは外部操作なので必ず直前承認を得る。
+`notifier` の `test`・`typecheck`・`build` とルートの **`pnpm check`** をすべて緑にする。配信保証・TTL・caller allowlist・secret 名を変更した場合は `docs/howto/notifications.md`、`CODEMAP.md`、`docs/howto/deploy.md` を同時更新する。
